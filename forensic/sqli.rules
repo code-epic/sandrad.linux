@@ -1,0 +1,32 @@
+# ==============================================================================
+# WAF Forense - Reglas SQL Injection
+# ==============================================================================
+# Opciones:
+#   activo: si | no               -> Enciende o apaga este archivo sin borrarlo
+#   modo:   combinar | reemplazar -> "combinar" suma a las reglas base; "reemplazar" usa solo estas
+#
+# Cómo agregar una regla (una por línea):
+#   bloquear: texto exacto        -> Bloquea si aparece ese texto (sin saber regex)
+#   regex:    expresión           -> Opcional, solo para patrones avanzados
+# ==============================================================================
+
+activo: si
+modo: combinar
+
+# Palabras y secuencias SQL críticas
+bloquear: information_schema
+bloquear: pg_catalog
+bloquear: mysql.user
+bloquear: into outfile
+bloquear: into dumpfile
+bloquear: load_file(
+bloquear: waitfor delay
+bloquear: pg_sleep(
+bloquear: benchmark(
+bloquear: extractvalue(
+bloquear: updatexml(
+
+# Patrones avanzados (opcional)
+regex: (?i)\bunion\s+(all\s+)?select\b
+regex: (?i)'\s*(or|and)\s*['"]?\w+['"]?\s*=\s*['"]?\w+['"]?
+regex: (?i);\s*(drop|truncate|alter|delete|update|insert|exec|execute)\s+

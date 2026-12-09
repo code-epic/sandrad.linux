@@ -1,0 +1,35 @@
+# ==============================================================================
+# WAF Forense - Reglas LFI / Path Traversal
+# ==============================================================================
+# Opciones:
+#   activo: si | no              -> Enciende o apaga este archivo sin borrarlo
+#   modo:   combinar | reemplazar -> "combinar" suma a las reglas base; "reemplazar" usa solo estas
+#
+# Cómo agregar una regla (una por línea):
+#   bloquear: texto exacto       -> Bloquea si aparece ese texto (sin saber regex)
+#   regex:    expresión          -> Opcional, solo para patrones avanzados
+# ==============================================================================
+
+activo: si
+modo: combinar
+
+# Rutas sensibles y saltos de directorio
+bloquear: ../../
+bloquear: ..\..\
+bloquear: %2e%2e%2f
+bloquear: %2e%2e/
+bloquear: /etc/passwd
+bloquear: /etc/shadow
+bloquear: /proc/self/environ
+bloquear: sandra.ini
+bloquear: .git/config
+bloquear: id_rsa
+
+# Wrappers peligrosos
+bloquear: php://
+bloquear: phar://
+bloquear: expect://
+bloquear: file:///
+
+# Patrones avanzados (opcional)
+regex: (?i)(c:\\windows\\win\.ini|boot\.ini|system32\\drivers\\etc\\hosts)

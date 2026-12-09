@@ -1,0 +1,15 @@
+{
+  "updated_at": "2026-12-07T02:27:54.639439Z",
+  "default_api": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
+  "proyectos": {
+    "consola": {
+      "proyecto": "consola",
+      "ruta_url": "/consola",
+      "directorio": "",
+      "es_angular_spa": false,
+      "usa_style_inline": false,
+      "usa_script_inline": false,
+      "policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss: https:; frame-src 'self' blob: data:; object-src 'self' blob: data:; worker-src 'self' blob:; base-uri 'self'; frame-ancestors 'none';"
+    }
+  }
+}

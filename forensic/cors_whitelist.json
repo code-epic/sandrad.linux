@@ -1,0 +1,16 @@
+{
+  "allow_localhost_wildcard": true,
+  "allow_tauri_and_desktop": true,
+  "origins": [
+    "app-sandra://localhost",
+    "http://127.0.0.1",
+    "http://localhost",
+    "http://tauri.localhost",
+    "https://127.0.0.1",
+    "https://localhost",
+    "https://tauri.localhost",
+    "sandra-app://localhost",
+    "tauri://localhost"
+  ],
+  "updated_at": "2026-12-04T18:29:45.638109Z"
+}

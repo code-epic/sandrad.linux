@@ -1,0 +1,32 @@
+# ==============================================================================
+# WAF Forense - Reglas XSS (Cross-Site Scripting)
+# ==============================================================================
+# Opciones:
+#   activo: si | no               -> Enciende o apaga este archivo sin borrarlo
+#   modo:   combinar | reemplazar -> "combinar" suma a las reglas base; "reemplazar" usa solo estas
+#
+# Cómo agregar una regla (una por línea):
+#   bloquear: texto exacto        -> Bloquea si aparece ese texto (sin saber regex)
+#   regex:    expresión           -> Opcional, solo para patrones avanzados
+# ==============================================================================
+
+activo: si
+modo: combinar
+
+# Etiquetas, esquemas y eventos XSS frecuentes
+bloquear: <script
+bloquear: </script>
+bloquear: javascript:
+bloquear: data:text/html
+bloquear: onerror=
+bloquear: onload=
+bloquear: onclick=
+bloquear: onmouseover=
+bloquear: document.cookie
+bloquear: document.write
+bloquear: window.location
+bloquear: eval(
+bloquear: expression(
+
+# Patrones avanzados (opcional)
+regex: (?i)<\s*(iframe|object|embed|svg|math|body)[^>]*\bon\w+\s*=

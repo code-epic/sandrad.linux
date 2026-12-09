@@ -1,0 +1,35 @@
+# ==============================================================================
+# WAF Forense - Reglas NoSQL Injection (MongoDB)
+# ==============================================================================
+# Opciones:
+#   activo: si | no               -> Enciende o apaga este archivo sin borrarlo
+#   modo:   combinar | reemplazar -> "combinar" suma a las reglas base; "reemplazar" usa solo estas
+#
+# Cómo agregar una regla (una por línea):
+#   bloquear: texto exacto        -> Bloquea si aparece ese texto (sin saber regex)
+#   regex:    expresión           -> Opcional, solo para patrones avanzados
+# ==============================================================================
+
+activo: si
+modo: combinar
+
+# Operadores MongoDB peligrosos en formularios / JSON
+bloquear: [$ne]
+bloquear: [$gt]
+bloquear: [$gte]
+bloquear: [$lt]
+bloquear: [$lte]
+bloquear: [$nin]
+bloquear: [$regex]
+bloquear: [$where]
+bloquear: [$exists]
+bloquear: mapReduce
+bloquear: system.js
+bloquear: db.eval
+bloquear: runCommand
+
+# Patrones avanzados para payloads JSON MongoDB (opcional)
+regex: (?i)["']?\$(ne|gt|gte|lt|lte|nin|exists|regex|elemMatch)["']?\s*:
+regex: (?i)["']?\$(or|and|nor|in)["']?\s*:\s*\[
+regex: (?i)["']?\$(where|function|accumulator|expr|out|merge|unionWith)["']?\s*:
+regex: (?i)\bdb\.[a-z0-9_]+\.(drop|remove|deleteMany|deleteOne|find|update|insert)\s*\(
