@@ -1,56 +1,164 @@
-
-<header class="section-title">
-  <h1>Introducción</h1>
-</header>
-
-  <div class="section">
-      <p>
-          Sandra Server es una plataforma para arquitecturas empresariales que estará 
-          operativa para su organización, ampliando la relación entre sistemas de diferente naturaleza, 
-          así como la colaboración entre sus tecnologías adyacentes que nunca fueron tan importantes como lo 
-          son hoy en día. También cuenta con capacidades comunes compartidas para todos los productos, 
-          como el registro integrado, la gestión de usuarios, el transporte de información, la seguridad, los 
-          registros persistentes, la agrupación de servicios y respaldo, la generación de su propio caché, 
-          la coordinación y un marco de interfaz gráfica de usuario donde podrá gestionar todas las actividades 
-          de administración.
-      </p>
+<section class="hero">
+  <div class="hero-label"><i data-lucide="leaf"></i><span>Plataforma Sandra 4.1</span></div>
+  <h1>Infraestructura de servicios para sistemas críticos</h1>
+  <p>
+    <strong>Sandra Server</strong> es el motor de integración de la suite Sandra: un servidor de aplicaciones en Go
+    que centraliza seguridad, conectividad y orquestación entre sistemas heterogéneos. Su diseño prioriza
+    trazabilidad, control de acceso y operación continua para entornos empresariales e institucionales.
+  </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="#pages/arquitectura.html"><i data-lucide="layers"></i>Ver arquitectura</a>
+    <a class="btn btn-ghost" href="#pages/roadmap.html"><i data-lucide="map"></i>Fases del proyecto</a>
   </div>
-  <div class="image-container">
-    <img src="assets/img/arquitectura.png" alt="Imagen Daemo" width="800">
+</section>
+
+<div class="kpi-row" aria-label="Indicadores de plataforma">
+  <div class="kpi">
+    <span class="kpi-value">9</span>
+    <span class="kpi-label">Módulos Go en workspace</span>
   </div>
-
-
-  <div class="section">
-      <h2>Conectividad y Arquitectura</h2>
-      <p>
-          Sandra Server conecta distintas arquitecturas de aplicaciones permitiendo compatibilizar esas estructuras, así logra ofrecer métodos en los diferentes ámbitos de conexión como son los entornos de desarrollo, calidad y producción, implantando un nuevo escenario para pruebas de integridad transfiriendo datos de una aplicación a otra del mismo modo entre archivos y/o base de datos.
-      </p>
+  <div class="kpi">
+    <span class="kpi-value">TLS</span>
+    <span class="kpi-label">HTTP/2 + WSS por defecto</span>
   </div>
+  <div class="kpi">
+    <span class="kpi-value">RBAC</span>
+    <span class="kpi-label">Control de acceso por rol y API</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-value">Auditable</span>
+    <span class="kpi-label">Trazas y bitácora operativa</span>
+  </div>
+</div>
 
-  <div class="section">
-      <h2>Beneficios y Funcionalidades</h2>
-      <p>
-          La plataforma es un software que se conecta a otros sistemas y protocolos, lo que sirve para:
-      </p>
-      <div class="list-container">
-          <ul>
-              <li><i data-lucide="network"></i> Diseñar una red desarticulada y distribuida.</li>
-              <li><i data-lucide="layers"></i> Generar homogeneidad en un conjunto de aplicaciones.</li>
-              <li><i data-lucide="box-select"></i> Proporcionar una interfaz uniforme a los desarrolladores.</li>
-              <li><i data-lucide="blocks"></i> Ofrecer un grupo de servicios genéricos que permite que las aplicaciones funcionen conjuntamente y evita que los sistemas dupliquen esfuerzos.</li>
-          </ul>
+<div class="section">
+  <h2>Servicios de la plataforma</h2>
+  <p>
+    Sandra organiza sus capacidades como servicios desacoplados. Cada servicio resuelve una responsabilidad
+    concreta y se integra por contratos REST, WebSocket o drivers internos, manteniendo una superficie común
+    de autenticación, observabilidad y configuración.
+  </p>
+
+  <div class="service-grid">
+    <a class="service-card" href="#pages/autenticacion.html">
+      <div class="service-icon"><i data-lucide="fingerprint"></i></div>
+      <span class="service-tag security">Seguridad</span>
+      <h3>Identidad y acceso</h3>
+      <p>Login, TOTP/2FA, sesiones JWT, control de concurrencia y trazabilidad de intentos.</p>
+    </a>
+
+    <a class="service-card" href="#pages/api-rest.html">
+      <div class="service-icon"><i data-lucide="braces"></i></div>
+      <span class="service-tag">Core</span>
+      <h3>API RESTful</h3>
+      <p>Contratos uniformes para exponer recursos, integrar frontends y conectar microservicios.</p>
+    </a>
+
+    <a class="service-card" href="#pages/websockets.html">
+      <div class="service-icon"><i data-lucide="radio"></i></div>
+      <span class="service-tag">Tiempo real</span>
+      <h3>Mensajería WebSocket</h3>
+      <p>Notificaciones push, alivio de polling y bus desacoplado entre aplicaciones.</p>
+    </a>
+
+    <a class="service-card" href="#pages/filebuckets.html">
+      <div class="service-icon"><i data-lucide="package"></i></div>
+      <span class="service-tag data">Datos</span>
+      <h3>FileBuckets</h3>
+      <p>Ingesta masiva multipart, streaming NDJSON, deduplicación por hash y backend local/S3.</p>
+    </a>
+
+    <a class="service-card" href="#pages/waf-proxy.html">
+      <div class="service-icon"><i data-lucide="shield"></i></div>
+      <span class="service-tag security">Perímetro</span>
+      <h3>WAF y proxy</h3>
+      <p>Filtrado de tráfico, endurecimiento de bordes y políticas de exposición controlada.</p>
+    </a>
+
+    <a class="service-card" href="#pages/enterprise-bus.html">
+      <div class="service-icon"><i data-lucide="cable"></i></div>
+      <span class="service-tag ops">Integración</span>
+      <h3>Bus empresarial</h3>
+      <p>Conexión de sistemas legados y modernos, homologación de datos y orquestación de flujos.</p>
+    </a>
+
+    <a class="service-card" href="#pages/storage.html">
+      <div class="service-icon"><i data-lucide="hard-drive"></i></div>
+      <span class="service-tag data">Datos</span>
+      <h3>Contenedores y storage</h3>
+      <p>Persistencia de archivos y objetos con rutas controladas y soporte para operación híbrida.</p>
+    </a>
+
+    <a class="service-card" href="#pages/sandra-ini.html">
+      <div class="service-icon"><i data-lucide="file-cog"></i></div>
+      <span class="service-tag ops">Operación</span>
+      <h3>Configuración declarativa</h3>
+      <p>Gobierno por <code>sandra.ini</code> y variables de entorno para secretos y despliegue.</p>
+    </a>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Cómo está organizado Sandra</h2>
+  <div class="diagram">
+    <div class="diagram-title"><i data-lucide="git-branch"></i>Mapa funcional (vista por dominios)</div>
+    <div class="arch-layers">
+      <div class="arch-layer">
+        <div class="arch-layer-label">Canales</div>
+        <div class="arch-layer-items">
+          <div class="arch-node">Consola web<small>Administración</small></div>
+          <div class="arch-node">Apps Angular<small>Productos</small></div>
+          <div class="arch-node">Sistemas externos<small>REST / WS</small></div>
+        </div>
       </div>
-      <p>
-          Asimismo, contribuye al desarrollo de aplicaciones proporcionando habituales abstracciones de programación, enmascarando la heterogeneidad de aplicaciones y la distribución de hardware y sistemas operativos subyacentes, ocultando la información de programación de bajo nivel. Ayuda a los desarrolladores, los arquitectos y los líderes empresariales a automatizar las decisiones manuales, lo cual mejora la gestión de los recursos y el nivel de eficiencia general. Los desarrolladores y los arquitectos pueden trabajar con agilidad en diferentes niveles teniendo como referencia conjuntos de lenguajes de programación, marcos y tiempos de ejecución básicos. También ofrece las funciones que se utilizan con más frecuencia, como los servidores web, el inicio de sesión único (SSO), el servicio de mensajería y el almacenamiento en caché. Los desarrolladores podrán convertir las aplicaciones monolíticas heredadas en aplicaciones nativas de la nube, lo cual mantiene activas las herramientas importantes con un rendimiento mejorado y una mayor portabilidad.
-      </p>
+      <div class="arch-connector" aria-hidden="true">▼</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Sandra Server</div>
+        <div class="arch-layer-items">
+          <div class="arch-node accent">Seguridad<small>JWT · 2FA · WAF</small></div>
+          <div class="arch-node accent">APIs<small>REST · dinámicas</small></div>
+          <div class="arch-node accent">Tiempo real<small>WebSocket Hub</small></div>
+          <div class="arch-node accent">Archivos<small>FileBuckets</small></div>
+        </div>
+      </div>
+      <div class="arch-connector" aria-hidden="true">▼</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Datos y motores</div>
+        <div class="arch-layer-items">
+          <div class="arch-node">MongoDB / PostgreSQL<small>Persistencia</small></div>
+          <div class="arch-node">Local / S3-MinIO<small>Objetos</small></div>
+          <div class="arch-node">Sandra Sentinel<small>Motor Rust (gRPC)</small></div>
+        </div>
+      </div>
+    </div>
   </div>
-  
-  <div class="section">
-      <h2>Herramientas de Integración y API's</h2>
-      <p>
-          Las herramientas de integración conectan sistemas internos y externos. Las funciones de integración, como la transformación, la conectividad, la capacidad de composición y la mensajería empresarial, en combinación con la autenticación de SSO permiten que los desarrolladores extiendan las funciones a otras aplicaciones con facilidad.
-      </p>
-      <p>
-          Sandra Server ofrece servicios mediante sus diversas API’s, que son un conjunto de herramientas, definiciones y protocolos que permiten que las aplicaciones se comuniquen entre sí, gracias a las API’s es posible conectar productos y servicios completamente distintos con una capa común, si bien las API’s son una forma de compartir los datos entre las aplicaciones, otro enfoque es la transmisión de datos asíncrona, la cual replica un conjunto de datos en un almacén intermedio, donde los datos se pueden compartir entre varias aplicaciones.
-      </p>
+  <p class="image-caption">La vista se agrupa por responsabilidad de servicio; el detalle técnico por módulo está en <a href="#pages/arquitectura.html">Arquitectura</a>.</p>
+</div>
+
+<div class="section">
+  <h2>Principios de diseño</h2>
+  <div class="principles">
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="shield"></i><h4>Seguridad por defecto</h4></div>
+      <p>Cifrado en tránsito, firmas, mínimos privilegios y trazas de auditoría en operaciones sensibles.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="blocks"></i><h4>Servicios desacoplados</h4></div>
+      <p>Contratos claros (REST/WS/gRPC) para integrar sistemas sin acoplar implementaciones.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="activity"></i><h4>Operación observable</h4></div>
+      <p>Logs estructurados, métricas y bitácora para diagnóstico y cumplimiento normativo.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="settings-2"></i><h4>Configuración explícita</h4></div>
+      <p>Comportamiento gobernado por <code>sandra.ini</code> y secretos por entorno, sin hardcode.</p>
+    </div>
   </div>
+</div>
+
+<div class="callout">
+  <strong>Nota de alcance.</strong> Esta wiki documenta el comportamiento y los contratos del servidor Sandra 4.1.
+  Para la ficha operativa por agente del ecosistema (Valquiria, Loki, Freya, Ela), consulta el orquestador Odin en
+  <code>orquestador/</code>.
+</div>

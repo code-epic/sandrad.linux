@@ -1,221 +1,253 @@
 <!doctype html>
 <html lang="es">
 <head>
-	<base href="/wiki/">
+  <base href="/wiki/">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="description" content="Sandra Server — Wiki técnica: arquitectura, servicios, seguridad y operación de la plataforma Sandra 4.1." />
+  <meta name="theme-color" content="#7e9f82" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json" />
-  <title>Sandra Server - Wiki</title>
   <link rel="stylesheet" href="assets/css/style.css" />
+  <title>Sandra Server · Wiki técnica</title>
 </head>
 <body>
-<div class="layout">
-  <aside>
-    <div class="brand">
-      <div class="logo">SSE</div>
-      <div>
-        <div class="brand-name">Sandra Server</div>
-        <div class="badge">Generado 12DIC25 13:21</div>
+  <div class="layout">
+    <aside>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">S4</div>
+        <div class="brand-meta">
+          <div class="brand-name">Sandra Server</div>
+          <div class="badge">Wiki técnica · v4.1</div>
+        </div>
       </div>
-    </div>
-    <div class="search">
-      <label class="search-input-wrapper">
-        <input id="q" placeholder="Buscar secciones..." />
-      </label>
-      <button class="clear-search" id="clear-q" title="Limpiar búsqueda"><i data-lucide="x"></i></button>
-    </div>
-    <nav class="nav">
-      <details open>
-        <summary>
-          <i data-lucide="book-copy"></i>
-          <span>Índice</span>
-        </summary>
-        <a href="#pages/index.html"><i data-lucide="home"></i>Introducción</a>
-        <a href="#pages/arquitectura.html"><i data-lucide="drafting-compass"></i>Arquitectura</a>
-        <a href="#pages/http2.html"><i data-lucide="lock"></i>HTTP/2 – HTTPS</a>
-        <a href="#pages/waf-proxy.html"><i data-lucide="shield"></i>WAF & Proxy</a>
-        <a href="#pages/integridad-peticiones.html"><i data-lucide="brain"></i>Integridad de Peticiones</a>
-        <a href="#pages/autorizacion.html"><i data-lucide="key-round"></i>Autorización y JWT</a>
-        <a href="#pages/autenticacion.html"><i data-lucide="shield-check"></i>Autenticación</a>
-        <a href="#pages/api-rest.html"><i data-lucide="braces"></i>API RESTFul</a>
-        <a href="#pages/qr.html"><i data-lucide="qr-code"></i>Generador QR</a>
-        <a href="#pages/upload-download.html"><i data-lucide="file-up"></i>Manejo de Archivos</a>
-        <a href="#pages/storage.html"><i data-lucide="hard-drive"></i>Contenedores</a>
-        <a href="#pages/websockets.html"><i data-lucide="message-square-plus"></i>WebSockets</a>
-        <a href="#pages/notificaciones.html"><i data-lucide="bell"></i>Web Push</a>
 
-        <a href="#pages/enterprise-bus.html"><i data-lucide="bus"></i>Bus Empresarial</a>
-        <!-- <a href="#pages/drivers.html"><i data-lucide="plug"></i>Conectividad</a> -->
-        
-<!-- 
-        <a href="#pages/seguridad.html"><i data-lucide="shield-check"></i>Seguridad</a> -->
-        <!-- <a href="#pages/versionado-despliegue.html"><i data-lucide="git-commit"></i>Despliegue</a>
-        
-        <a href="#pages/generador-menus.html"><i data-lucide="panel-left-open"></i>Generador de Menús</a>
-        <a href="#pages/reglas-directivas.html"><i data-lucide="file-check-2"></i>Reglas y Directivas</a>
-        <a href="#pages/balanceo-esclavo.html"><i data-lucide="network"></i>Balanceo de Carga</a>
-        <a href="#pages/escaneo-ficheros.html"><i data-lucide="scan-line"></i>Escaneo de Documentos</a>
-        <a href="#pages/motores.html"><i data-lucide="cog"></i>Motores</a>
-        <a href="#pages/funciones.html"><i data-lucide="function-square"></i>Funciones Útiles</a>
-        <a href="#pages/analisis-codigo-red.html"><i data-lucide="code-xml"></i>Análisis de Código</a>
-        <a href="#pages/verificacion-log.html"><i data-lucide="clipboard-check"></i>Verificación de Logs</a>
-        <a href="#pages/interprete-negocios.html"><i data-lucide="brain-circuit"></i>Intérprete de Negocio</a>
-        <a href="#pages/ejecutor-funciones.html"><i data-lucide="play-circle"></i>Automatización</a>
-        <a href="#pages/workflow-fsm.html"><i data-lucide="workflow"></i>Workflow & FSM</a>
-        <a href="#pages/usuarios-roles.html"><i data-lucide="users"></i>Manejo de Usuarios</a>
-        <a href="#pages/optimizacion-seguridad.html"><i data-lucide="shield-plus"></i>Optimización</a>
-        <a href="#pages/analisis-archivos.html"><i data-lucide="file-search-2"></i>Análisis de Archivos</a>
-        <a href="#pages/procesos-logs.html"><i data-lucide="history"></i>Logs y Bitácoras</a>
-        <a href="#pages/cache-background.html"><i data-lucide="database-backup"></i>Caché</a>
-        <a href="#pages/metricas.html"><i data-lucide="gauge-circle"></i>Métricas</a>
-        <a href="#pages/webscraping-pdf.html"><i data-lucide="file-scan"></i>Web Scraping</a> -->
-      </details>
-     
-      <details>
-        <summary>
-          <i data-lucide="code-2"></i>
-          <span>Configuración Archivos</span>
-        </summary>
-        <a href="#pages/sandra-ini.html"><i data-lucide="file-code-2"></i>sandra.ini</a>
-        <a href="#pages/sandra-scanf.html"><i data-lucide="file-code-2"></i>sandra_scanf</a>
-      </details>
+      <div class="search">
+        <label class="sr-only" for="q" style="position:absolute;left:-9999px">Buscar en la wiki</label>
+        <input id="q" type="search" placeholder="Buscar servicio o tema…" autocomplete="off" spellcheck="false" />
+        <button class="clear-search" id="clear-q" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
 
-       <div class="nav-separator" style="margin: 10px 0; border-top: 1px solid rgba(255,255,255,0.1);"></div>
-      <button id="btn-generate-pdf" class="nav-link-btn" style="width:100%; text-align:left; background:none; border:none; color:inherit; padding: 8px 12px; cursor:pointer; display:flex; align-items:center; gap:8px; font-family:inherit;">
-        <i data-lucide="printer"></i> <span>Generar PDF Completo</span>
-      </button>
-    </nav>
-  </aside>
-  <main>
-    <div id="loader" class="loader-wrapper hidden">
-      <div class="spinner"></div>
-    </div>
-    <div id="content" class="card"></div>
-    <div class="footer">PWA offline Code Epic technologies</div>
-  </main>
-</div>
-<script src="https://unpkg.com/lucide@latest"></script>
-<script src="assets/js/app.js"></script>
-<script>
-  // Inicializa los iconos después de que el DOM esté listo y después de cada carga de contenido.
-  document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+      <nav class="nav" aria-label="Navegación principal">
+        <details open>
+          <summary>
+            <i data-lucide="book-open"></i>
+            <span>Plataforma</span>
+          </summary>
+          <a href="#pages/index.html"><i data-lucide="home"></i><span>Visión general</span></a>
+          <a href="#pages/arquitectura.html"><i data-lucide="layers"></i><span>Arquitectura</span></a>
+          <a href="#pages/roadmap.html"><i data-lucide="map"></i><span>Fases y roadmap</span></a>
+        </details>
 
-  // Lógica de Generación de PDF (Libro Completo)
-  document.getElementById('btn-generate-pdf').addEventListener('click', async () => {
-    const btn = document.getElementById('btn-generate-pdf');
-    const originalText = btn.innerHTML;
-    btn.innerHTML = `<div class="spinner" style="width:16px;height:16px;border-width:2px;"></div> Generando...`;
-    btn.disabled = true;
+        <details open>
+          <summary>
+            <i data-lucide="shield-check"></i>
+            <span>Seguridad y acceso</span>
+          </summary>
+          <a href="#pages/autenticacion.html"><i data-lucide="fingerprint"></i><span>Autenticación</span></a>
+          <a href="#pages/autorizacion.html"><i data-lucide="key-round"></i><span>Autorización y JWT</span></a>
+          <a href="#pages/http2.html"><i data-lucide="lock"></i><span>HTTP/2 · TLS</span></a>
+          <a href="#pages/waf-proxy.html"><i data-lucide="shield"></i><span>WAF y proxy</span></a>
+          <a href="#pages/integridad-peticiones.html"><i data-lucide="badge-check"></i><span>Integridad de peticiones</span></a>
+        </details>
 
-    try {
-      // 1. Recolectar todos los enlaces de contenido del menú
-      const links = Array.from(document.querySelectorAll('nav a'))
-        .filter(a => a.getAttribute('href').startsWith('#pages/'));
+        <details open>
+          <summary>
+            <i data-lucide="boxes"></i>
+            <span>Servicios core</span>
+          </summary>
+          <a href="#pages/api-rest.html"><i data-lucide="braces"></i><span>API RESTful</span></a>
+          <a href="#pages/api-dinamicas.html"><i data-lucide="workflow"></i><span>API dinámicas</span></a>
+          <a href="#pages/websockets.html"><i data-lucide="radio"></i><span>WebSockets y mensajería</span></a>
+          <a href="#pages/filebuckets.html"><i data-lucide="package"></i><span>FileBuckets</span></a>
+          <a href="#pages/upload-download.html"><i data-lucide="file-up"></i><span>Upload / Download</span></a>
+          <a href="#pages/storage.html"><i data-lucide="hard-drive"></i><span>Contenedores / Storage</span></a>
+        </details>
 
-      // 2. Preparar el contenedor del libro
-      const bookContent = [];
-      const toc = [];
-      const parser = new DOMParser();
+        <details>
+          <summary>
+            <i data-lucide="plug"></i>
+            <span>Integración</span>
+          </summary>
+          <a href="#pages/enterprise-bus.html"><i data-lucide="cable"></i><span>Bus empresarial</span></a>
+          <a href="#pages/qr.html"><i data-lucide="qr-code"></i><span>Generador QR</span></a>
+          <a href="#pages/notificaciones.html"><i data-lucide="bell"></i><span>Web Push</span></a>
+        </details>
 
-      // 3. Iterar y descargar cada página
-      for (const link of links) {
-        const url = link.getAttribute('href').replace('#', ''); // e.g., pages/arquitectura.html
-        const title = link.innerText.trim();
-        const id = 'page-' + url.replace(/[^a-z0-9]/gi, '-');
+        <details>
+          <summary>
+            <i data-lucide="settings-2"></i>
+            <span>Configuración</span>
+          </summary>
+          <a href="#pages/sandra-ini.html"><i data-lucide="file-cog"></i><span>sandra.ini</span></a>
+          <a href="#pages/sandra-scanf.html"><i data-lucide="file-code-2"></i><span>sandra_scanf</span></a>
+        </details>
 
-        try {
-          const response = await fetch(url, { cache: 'no-store' });
-          const htmlText = await response.text();
-          const doc = parser.parseFromString(htmlText, 'text/html');
-          
-          // Extraer contenido relevante (asumiendo que las páginas tienen estructura de bloques)
-          // Si hay un header h1, lo usamos, si no, inyectamos el título del menú
-          let content = doc.body.innerHTML;
-          
-          // Añadir al Índice
-          toc.push(`<li><a href="#${id}">${title}</a></li>`);
+        <div class="nav-divider"></div>
 
-          // Añadir al contenido del libro con un salto de página
-          bookContent.push(`
-            <div id="${id}" class="book-chapter">
-              <div class="chapter-break"></div>
-              ${content}
-            </div>
-          `);
-        } catch (e) {
-          console.error(`Error cargando ${url}`, e);
+        <button id="btn-generate-pdf" class="nav-link-btn" type="button" title="Compilar todas las secciones en un documento imprimible">
+          <i data-lucide="printer"></i>
+          <span>Generar PDF completo</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>Sandra /</span> <strong id="current-page-label">Visión general</strong>
+        </div>
+        <div class="topbar-meta">Plataforma de servicios · Go · MongoDB/PostgreSQL</div>
+      </div>
+
+      <div id="loader" class="loader-wrapper hidden" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Cargando contenido…</span>
+      </div>
+
+      <article id="content" class="card" tabindex="-1"></article>
+
+      <footer class="footer">
+        <span>© Sandra Server · Code Epic Technologies</span>
+        <span>Documentación operativa v4.1</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    // Inicialización segura de iconos (app.js también lo hace tras cada carga)
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+
+    /**
+     * Genera un documento imprimible con todas las secciones del índice.
+     * Mantiene el comportamiento original, con plantilla limpia alineada al tema sage.
+     */
+    document.getElementById('btn-generate-pdf').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-generate-pdf');
+      const original = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span><span>Compilando…</span>';
+      btn.disabled = true;
+
+      try {
+        const links = Array.from(document.querySelectorAll('nav a[href^="#pages/"]'));
+        const parser = new DOMParser();
+        const toc = [];
+        const chapters = [];
+
+        for (const link of links) {
+          const href = link.getAttribute('href') || '';
+          const url = href.replace('#', '');
+          const title = link.textContent.trim();
+          const id = 'sec-' + url.replace(/[^a-z0-9]/gi, '-').toLowerCase();
+          try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const html = await res.text();
+            const doc = parser.parseFromString(html, 'text/html');
+            const body = doc.body ? doc.body.innerHTML : html;
+            toc.push(`<li><a href="#${id}">${title}</a><span class="toc-page"></span></li>`);
+            chapters.push(`
+              <section id="${id}" class="book-chapter">
+                <div class="chapter-meta">Sandra Server · Wiki técnica</div>
+                ${body}
+              </section>
+            `);
+          } catch (err) {
+            console.warn('No se pudo incluir en PDF:', url, err);
+          }
         }
+
+        const date = new Date().toLocaleDateString('es-VE', { year: 'numeric', month: 'long', day: 'numeric' });
+        const win = window.open('', '_blank');
+        if (!win) throw new Error('El navegador bloqueó la ventana emergente de impresión.');
+
+        win.document.write(`<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Sandra Server — Documentación completa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Fira+Code:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink:#2f3a33; --muted:#5f6d65; --sage:#7e9f82; --sage-soft:#e7efe8; --line:#dde6de; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Lexend', Arial, sans-serif; color: var(--ink); margin: 0; line-height: 1.7; font-size: 10.5pt; }
+    .cover { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 18mm 16mm; border-left: 10px solid var(--sage); background: linear-gradient(180deg, #f6f9f7, #fff 45%); page-break-after: always; }
+    .cover-kicker { font-size: 9pt; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #678a6d; margin-bottom: 14mm; }
+    .cover h1 { font-size: 30pt; margin: 0 0 4mm; line-height: 1.15; }
+    .cover h2 { font-size: 13pt; font-weight: 400; color: var(--muted); margin: 0 0 18mm; max-width: 140mm; }
+    .cover-meta { margin-top: auto; font-size: 9pt; color: var(--muted); }
+    .cover-meta strong { color: var(--ink); }
+    .toc { padding: 14mm 16mm; page-break-after: always; }
+    .toc h2, .book-chapter h1, .book-chapter h2 { color: var(--ink); }
+    .toc h2 { font-size: 16pt; margin: 0 0 8mm; padding-bottom: 3mm; border-bottom: 1px solid var(--line); }
+    .toc ol { margin: 0; padding-left: 6mm; }
+    .toc li { margin: 2.5mm 0; color: var(--muted); }
+    .toc a { color: var(--ink); text-decoration: none; }
+    .content { padding: 0 16mm 16mm; }
+    .book-chapter { page-break-before: always; padding-top: 6mm; }
+    .book-chapter:first-child { page-break-before: auto; }
+    .chapter-meta { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.12em; color: #678a6d; margin-bottom: 4mm; }
+    h1 { font-size: 20pt; line-height: 1.25; margin: 0 0 5mm; }
+    h2 { font-size: 13pt; margin: 8mm 0 3mm; padding-bottom: 2mm; border-bottom: 1px solid var(--line); }
+    h3 { font-size: 10.5pt; margin: 6mm 0 2mm; color: #3c5442; }
+    p, li { orphans: 3; widows: 3; }
+    pre, .code-block { background: #f5f8f5; border: 1px solid var(--line); border-left: 4px solid var(--sage); padding: 4mm; border-radius: 3mm; overflow-x: auto; font-size: 8.5pt; page-break-inside: avoid; }
+    code { font-family: 'Fira Code', Consolas, monospace; font-size: 0.92em; }
+    pre code { background: transparent; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 9pt; page-break-inside: auto; }
+    th, td { border: 1px solid var(--line); padding: 2.5mm 3mm; vertical-align: top; text-align: left; }
+    th { background: var(--sage-soft); color: #3c5442; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr { page-break-inside: avoid; }
+    img { max-width: 100%; height: auto; }
+    .service-grid, .kpi-row, .principles { display: block; }
+    .service-card, .kpi, .principle, .diagram { border: 1px solid var(--line); padding: 3mm; margin: 2mm 0; page-break-inside: avoid; border-radius: 2mm; }
+    .hero { border: 1px solid var(--line); padding: 4mm; background: #f7faf7; border-radius: 2mm; }
+    .hero-actions, .nav, .no-print { display: none !important; }
+    @page { margin: 16mm 14mm; size: A4; }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <div class="cover-kicker">Code Epic Technologies · Plataforma</div>
+    <h1>Sandra Server 4.1</h1>
+    <h2>Documentación técnica de arquitectura, servicios, seguridad y operación.</h2>
+    <div class="cover-meta">
+      <div><strong>Documento:</strong> Wiki técnica consolidada</div>
+      <div><strong>Generado:</strong> ${date}</div>
+      <div><strong>Alcance:</strong> ${chapters.length} secciones</div>
+    </div>
+  </div>
+  <nav class="toc">
+    <h2>Índice de contenidos</h2>
+    <ol>${toc.join('')}</ol>
+  </nav>
+  <main class="content">${chapters.join('')}</main>
+  <script>window.onload = () => setTimeout(() => window.print(), 500);<\/script>
+</body>
+</html>`);
+        win.document.close();
+      } catch (err) {
+        console.error(err);
+        alert('No se pudo generar el PDF: ' + (err.message || err));
+      } finally {
+        btn.innerHTML = original;
+        btn.disabled = false;
+        if (window.lucide) lucide.createIcons();
       }
-
-      // 4. Construir el HTML final para impresión
-      const printWindow = window.open('', '_blank');
-      const date = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
-      
-      printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>Documentación Completa - Sandra Server</title>
-          <link rel="stylesheet" href="assets/css/style.css" />
-          <style>
-            @media print {
-              @page { margin: 2.5cm; size: A4; }
-              body { font-family: 'Lexend', sans-serif; color: #000; background: #fff; }
-              a { text-decoration: none; color: #000; }
-              .cover-page { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; page-break-after: always; }
-              .toc-page { page-break-after: always; }
-              .chapter-break { page-break-before: always; }
-              .no-print { display: none; }
-              /* Ajustes para tablas y código en PDF */
-              pre { white-space: pre-wrap; word-break: break-all; background: #f5f5f5; border: 1px solid #ddd; }
-              table { page-break-inside: auto; width: 100%; border-collapse: collapse; }
-              tr { page-break-inside: avoid; page-break-after: auto; }
-            }
-            /* Estilos visuales para la vista previa */
-            body { max-width: 210mm; margin: 0 auto; padding: 20px; }
-            .cover-page h1 { font-size: 3rem; margin-bottom: 1rem; color: #0ea5e9; }
-            .toc-page ul { list-style-type: none; padding: 0; }
-            .toc-page li { margin-bottom: 8px; border-bottom: 1px dotted #ccc; }
-            .toc-page a { display: flex; justify-content: space-between; }
-          </style>
-        </head>
-        <body>
-          <div class="cover-page">
-            <div style="font-size: 4rem; font-weight: bold; margin-bottom: 20px;">SSE</div>
-            <h1>Sandra Server</h1>
-            <h2>Documentación Técnica & Arquitectura</h2>
-            <p style="margin-top: 50px; color: #666;">Generado el ${date}</p>
-          </div>
-          <div class="toc-page">
-            <h2>Índice de Contenidos</h2>
-            <ul>${toc.join('')}</ul>
-          </div>
-          <div class="content-body">
-            ${bookContent.join('')}
-          </div>
-          <script>
-            // Auto-imprimir cuando cargue
-            window.onload = () => { setTimeout(() => { window.print(); }, 1000); };
-          <\/script>
-        </body>
-        </html>
-      `);
-      printWindow.document.close();
-
-    } catch (error) {
-      alert('Hubo un error generando el PDF: ' + error.message);
-    } finally {
-      btn.innerHTML = originalText;
-      btn.disabled = false;
-      lucide.createIcons(); // Re-init icons for the button
-    }
-  });
-</script>
-</body></html>
+    });
+  </script>
+</body>
+</html>

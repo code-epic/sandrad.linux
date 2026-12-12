@@ -1,0 +1,691 @@
+<header class="section-title">
+  <h1>FileBuckets · Servicio de Carga en Lote (vAPI)</h1>
+</header>
+
+<div class="section">
+  <p>
+    <strong>FileBuckets</strong> es el servicio de subida de archivos de alto rendimiento de Sandra Server
+    (<code>core/api/file_buckets.go</code>). A diferencia del cargador clásico <code>subirarchivos</code>, FileBuckets
+    está diseñado para <strong>volúmenes masivos y despliegues de alta disponibilidad</strong>: separa la escritura
+    física del registro en base de datos, transmite por <em>streaming</em>, valida integridad criptográfica y delega el
+    almacenamiento en un <em>backend</em> abstraído (disco local o S3/MinIO).
+  </p>
+  <p>
+    Se expone como parte de la API v1 (<code>/v1/api/</code>) del servidor Sandra y su comportamiento se controla
+    combinando <strong>parámetros de consulta</strong> y <strong>campos de formulario multipart</strong>.
+  </p>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>1. ¿Qué soporta?</h2>
+  <ul>
+    <li><strong>Subida multipart en streaming</strong>: lee el cuerpo con <code>r.MultipartReader()</code> sin cargar los archivos completos en memoria (<em>full-duplex</em>).</li>
+    <li><strong>Múltiples archivos por petición</strong> (hasta <code>max_files_per_request</code>, por defecto 500).</li>
+    <li><strong>Dos backends de almacenamiento</strong>: disco local (escritura atómica) o S3/MinIO (SigV4, versionado).</li>
+    <li><strong>Integridad</strong>: cálculo de <strong>MD5 + SHA-256 en una sola pasada</strong> y validación opcional del <code>SHA-256</code> declarado por el cliente.</li>
+    <li><strong>Registro en base de datos en lote</strong> mediante una función de negocio (<code>funcion</code>) ejecutada por <em>workers</em> concurrentes.</li>
+    <li><strong>Jobs durables y reanudables</strong> para alta disponibilidad multi-nodo (colección <code>sys-upload-jobs</code>).</li>
+    <li><strong>Progreso en vivo</strong> vía SSE, NDJSON y notificaciones WebSocket.</li>
+    <li><strong>Versionado opcional con Git</strong> por carpeta de bucket (solo en backend local).</li>
+    <li><strong>Control de concurrencia</strong> con respuesta <code>429</code> y <em>backpressure</em> global por nodo.</li>
+    <li><strong>Protección anti path-traversal</strong> y cifrado determinista de nombres (<code>GCodeEncrypt</code>).</li>
+  </ul>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>2. Rutas y autenticación</h2>
+  <p>
+    Todas las rutas viven bajo el prefijo <code>vAPI = /v1/api/</code> y se registran en
+    <code>InitDownloadDocument()</code> (<code>core/service/service.go</code>).
+  </p>
+  <table class="minimal-table">
+    <thead>
+      <tr>
+        <th>Método</th>
+        <th>Ruta</th>
+        <th>Autenticación</th>
+        <th>Descripción</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/v1/api/filebuckets</code></td>
+        <td>JWT (<code>ValidarToken</code>)</td>
+        <td>Subida en lote principal.</td>
+      </tr>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/v1/api/filebuckets/{id}</code></td>
+        <td>JWT (<code>ValidarToken</code>)</td>
+        <td>Igual que la anterior, con <code>identificador</code> tomado de la URL.</td>
+      </tr>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/v1/api/filebucketsdinamicos</code></td>
+        <td>Token dinámico (<code>ValidarTokenDinamico</code>)</td>
+        <td>Variante para aplicaciones registradas dinámicamente (mismo handler).</td>
+      </tr>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/v1/api/filebucketsdinamicos/{id}</code></td>
+        <td>Token dinámico</td>
+        <td>Variante dinámica con identificador en la URL.</td>
+      </tr>
+      <tr>
+        <td><code>GET</code></td>
+        <td><code>/v1/api/filebuckets/jobs/{trx}</code></td>
+        <td>JWT</td>
+        <td>Consulta el estado de una transacción (<em>job</em>).</td>
+      </tr>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/v1/api/filebuckets/jobs/{trx}/resume</code></td>
+        <td>JWT</td>
+        <td>Reanuda manualmente los registros de BD pendientes.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    El token se envía en la cabecera <code>Authorization: Bearer &lt;JWT&gt;</code>. Las peticiones <code>OPTIONS</code>
+    están permitidas para CORS en las rutas de subida.
+  </p>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>3. Parámetros y campos</h2>
+  <p>
+    FileBuckets acepta configuración por <strong>query string</strong> y, además, permite enviar esos mismos valores como
+    <strong>campos de texto</strong> dentro del <code>multipart/form-data</code>. Los campos enviados en el cuerpo se
+    procesan en el orden en que llegan.
+  </p>
+  <table class="minimal-table">
+    <thead>
+      <tr>
+        <th>Parámetro / Campo</th>
+        <th>Descripción</th>
+        <th>Valores</th>
+        <th>Default</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>identificador</code> · <code>id</code> · <code>rif</code></td>
+        <td>Clave lógica del bucket. Define la carpeta destino (se cifra con <code>GCodeEncrypt</code>). También por ruta <code>/{id}</code>.</td>
+        <td>Texto</td>
+        <td><code>default_bucket</code></td>
+      </tr>
+      <tr>
+        <td><code>funcion</code></td>
+        <td>Función de negocio (<code>Core.Asignar</code>) que registra cada archivo en BD. Si se omite, solo se almacena el archivo (sin Fase 2).</td>
+        <td>Nombre de función</td>
+        <td>(vacío)</td>
+      </tr>
+      <tr>
+        <td><code>funcion_post</code> · <code>funcion_wkf</code></td>
+        <td>Función de cierre ejecutada una vez, tras procesar todos los archivos.</td>
+        <td>Nombre de función</td>
+        <td>(vacío)</td>
+      </tr>
+      <tr>
+        <td><code>transaccion</code></td>
+        <td>Identificador de la transacción. Clave del <em>job</em> durable.</td>
+        <td>Texto</td>
+        <td><code>TRX-&lt;unixnano&gt;</code></td>
+      </tr>
+      <tr>
+        <td><code>retorno</code> · <code>return</code></td>
+        <td>Si es <code>true</code>, el mensaje de respuesta devuelve <code>identificador|codCarpeta</code> en lugar de "Proceso exitoso".</td>
+        <td><code>true</code> / <code>1</code></td>
+        <td><code>false</code></td>
+      </tr>
+      <tr>
+        <td><code>git</code></td>
+        <td>Activa versionado Git de la carpeta del bucket (solo backend local).</td>
+        <td><code>true</code> / <code>1</code></td>
+        <td><code>false</code></td>
+      </tr>
+      <tr>
+        <td><code>async_db</code></td>
+        <td>Ejecuta la Fase 2 (BD) + cierre + commit Git en segundo plano y responde de inmediato.</td>
+        <td><code>true</code> / <code>1</code></td>
+        <td><code>false</code></td>
+      </tr>
+      <tr>
+        <td><code>stream</code> · <code>streaming</code></td>
+        <td>Fuerza modo streaming: <code>sse</code>, <code>ndjson</code>, <code>true</code>/<code>1</code>.</td>
+        <td><code>sse</code> | <code>ndjson</code> | <code>true</code></td>
+        <td><code>false</code></td>
+      </tr>
+      <tr>
+        <td><code>total</code> · <code>cantidad</code></td>
+        <td>Total esperado de archivos; se usa para calcular el porcentaje de progreso.</td>
+        <td>Entero &gt; 0</td>
+        <td>nº procesados</td>
+      </tr>
+      <tr>
+        <td><code>usuario</code></td>
+        <td>Usuario destino de las notificaciones WebSocket (por defecto, el login del token).</td>
+        <td>Texto</td>
+        <td>Login del token</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Archivos:</strong> cualquier <em>part</em> del formulario que tenga <code>filename</code> se trata como
+    archivo (el nombre del campo es libre; se recomienda <code>archivos</code>). Los <em>parts</em> sin nombre de archivo
+    se interpretan como campos de configuración de la tabla anterior.
+  </p>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>4. Flujo de dos fases</h2>
+  <p>
+    El handler <code>WPanel.FileBuckets</code> separa el trabajo en dos fases para no bloquear el <em>stream</em> con
+    operaciones de base de datos y para poder persistir el progreso.
+  </p>
+  <pre class="code-block"><code>POST multipart/form-data
+      │
+      ▼
+[acquireUploadSlot]  ──(sin cupo / timeout)──▶ 429 Too Many Requests + Retry-After
+      │ ok
+      ▼
+r.MultipartReader()  ──(no multipart)──▶ 400 Bad Request
+      │
+      ▼
+┌──────────────── FASE 1 · Subida (streaming) ────────────────┐
+│ por cada archivo:                                          │
+│   objectKey = codCarpeta + "/" + GCodeEncrypt(nombre)      │
+│   store.PutStream(reader, MaxBytes, ExpectedSHA256)        │
+│     ├─ local: .tmp → (fsync) → rename atómico              │
+│     └─ s3:    MD5+SHA256 en 1 pasada → PUT SigV4            │
+│   construye FileBucketItem (hash, ruta, peso…)             │
+│   emite evento "progreso" (SSE / NDJSON / WS)              │
+└────────────────────────────────────────────────────────────┘
+      │ ¿async_db &amp;&amp; hay archivos?
+      ├── sí ──▶ persiste job UPLOADED ──▶ responde ──▶ goroutine (Fase 2 + cierre + Git)
+      ▼ no
+┌──────────────── FASE 2 · Registro en BD ───────────────────┐
+│ ejecutarInsertsConcurrentes(workers=max db_workers)        │
+│   por archivo: Core.Asignar({funcion, valores=item})       │
+│ consolida → COMPLETED | PARTIAL                            │
+│ guarda job en sys-upload-jobs                              │
+└────────────────────────────────────────────────────────────┘
+      ▼
+[funcion_post]  (cierre opcional)
+[Git commit]    (opcional, solo local)
+      ▼
+respuesta final (JSON | finalizado SSE/NDJSON)</code></pre>
+
+  <h3>4.1 Dinámica entre actores</h3>
+  <pre class="code-block"><code>Cliente           vAPI (Go)              StorageBackend        MongoDB / Core
+   │  POST multipart    │                       │                     │
+   │───────────────────▶│ acquireUploadSlot     │                     │
+   │                    │── PutStream stream ──▶│                     │
+   │                    │   (MD5+SHA256 1 pasada, cuotas)             │
+   │                    │◀─ PutResult ──────────│                     │
+   │◀─ evento progreso ─│                       │                     │
+   │                    │ (async?) guardar job ────────────────────▶ sys-upload-jobs
+   │                    │── Asignar(funcion) ──────────────────────▶ Core
+   │                    │◀─ resultado ──────────────────────────────│
+   │                    │── funcion_post ─────────────────────────▶ Core
+   │                    │── guardar job COMPLETED ─────────────────▶ sys-upload-jobs
+   │◀─ JSON / finalizado│                       │                     │
+   │                    │                       │                     │
+   │  GET /jobs/{trx}   │── FindOne ───────────────────────────────▶ sys-upload-jobs
+   │◀─ estado del job ──│                       │                     │</code></pre>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>5. ¿Cómo guarda? Modelo de almacenamiento</h2>
+  <h3>5.1 Claves y nombres</h3>
+  <ul>
+    <li><strong>Carpeta del bucket</strong>: <code>codCarpeta = GCodeEncrypt(identificador)</code> → hash determinista (MD5 de ROT13), sin extensión.</li>
+    <li><strong>Nombre físico del archivo</strong>: <code>GCodeEncrypt(nombreOriginal)</code> → hash determinista + <strong>extensión preservada</strong> (ej. <code>a1b2c3….pdf</code>).</li>
+    <li><strong>Clave del objeto</strong> (<em>objectKey</em>): <code>codCarpeta + "/" + nombreFísico</code>.</li>
+    <li><strong>Ruta lógica del item</strong>: <code>sdr-files:&lt;codCarpeta&gt;/&lt;nombreFísico&gt;</code> (la misma clave, con prefijo de esquema).</li>
+  </ul>
+  <p>
+    El cifrado de nombres es <strong>determinista</strong> (mismo nombre → mismo hash), lo que permite deduplicar y
+    recuperar por cálculo, pero <strong>no es reversible</strong>: se conserva el nombre original en los metadatos
+    (<code>nombre</code> / <code>nomb</code>) del item.
+  </p>
+
+  <h3>5.2 Backend local (<code>driver = local</code>)</h3>
+  <ul>
+    <li>Se escribe en <code>&lt;BASE_PATH&gt;/&lt;codCarpeta&gt;/&lt;nombreFísico&gt;</code> con permisos de directorio <code>0750</code>.</li>
+    <li><strong>Escritura atómica</strong>: crea <code>.upload_*.tmp</code> en el mismo directorio y hace <code>rename</code> al finalizar; con <code>fsync_local=true</code> fuerza <code>Sync()</code> antes de promover.</li>
+    <li>Si el cliente aborta o falla, el temporal se elimina (<code>defer</code>).</li>
+  </ul>
+
+  <h3>5.3 Backend S3 / MinIO (<code>driver = s3</code>)</h3>
+  <ul>
+    <li>Firma <strong>AWS SigV4</strong>, soporte <em>path-style</em> (MinIO).</li>
+    <li>Objetos <strong>≤ 5 MiB</strong> se mantienen en memoria (cero disco); los mayores hacen <em>spill</em> a temporal automático.</li>
+    <li>Si el bucket tiene <em>Object Versioning</em>, devuelve <code>version_id</code> en el item.</li>
+    <li>El directorio físico no se usa: <code>dirFisico = ""</code> y el versionado Git no aplica.</li>
+  </ul>
+
+  <h3>5.4 Integridad y cuotas</h3>
+  <ul>
+    <li><strong>MD5 + SHA-256 en una sola pasada</strong> mientras se escribe el stream.</li>
+    <li>Si el cliente envía <code>X-Content-SHA256</code> (por <em>part</em> o cabecera global), se valida al cerrar (<code>ErrChecksumMismatch</code>).</li>
+    <li>Límite por archivo (<code>MaxBytes</code>) y por petición acumulada; se aplican durante la lectura.</li>
+    <li>Protección anti <em>path-traversal</em>: <code>SanitizeKey</code> (bloquea <code>..</code>) y verificación de que la ruta quede dentro de <code>BASE_PATH</code>.</li>
+  </ul>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>6. Modos de respuesta y eventos</h2>
+  <h3>6.1 JSON (por defecto)</h3>
+  <p>
+    Responde con <code>utils.Mensajes</code>: <code>tipo</code> (1 éxito / ausente en error), <code>msj</code>,
+    <code>fecha</code>, <code>responsable</code> y <code>contenido</code> (respuestas de la función de BD si existen;
+    si no, la lista de items).
+  </p>
+  <pre class="code-block"><code>{
+  "tipo": 1,
+  "msj": "Proceso exitoso",
+  "fecha": "2026-12-09T10:15:42Z",
+  "responsable": "jperez",
+  "contenido": [
+    {
+      "hash": "9f2c…", "ruta": "sdr-files:7c1a…/a1b2….pdf",
+      "nombre": "informe.pdf", "nomb": "informe.pdf",
+      "tipo": "application/pdf",
+      "codigo": "informe", "code": "informe",
+      "documento": "a1b2….pdf", "docu": "a1b2….pdf",
+      "version": "1.0", "vers": "1.0",
+      "peso": "184320", "rif": "EXP-2026",
+      "estatus": 1, "esta": 1,
+      "transaccion": "TRX-1733732142…", "trans": "TRX-1733732142…",
+      "sha256": "b194…", "version_id": "ver-001"
+    }
+  ]
+}</code></pre>
+  <p>Si <code>retorno=true</code>, el <code>msj</code> será <code>"&lt;identificador&gt;|&lt;codCarpeta&gt;"</code>.</p>
+
+  <h3>6.2 Streaming SSE / NDJSON</h3>
+  <p>
+    Se activa con <code>stream=sse</code> / <code>stream=ndjson</code> o negociando la cabecera <code>Accept</code>
+    (<code>text/event-stream</code> o <code>application/x-ndjson</code>). El servidor responde <code>200</code> de
+    inmediato y emite eventos con <code>Flush</code> por bloque:
+  </p>
+  <table class="minimal-table">
+    <thead>
+      <tr><th>Evento</th><th>Campos principales</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>inicio</code></td><td><code>total</code>, <code>transaccion</code>, <code>identificador</code>, <code>rif</code>, <code>codigo_carpeta</code>, <code>msj</code></td></tr>
+      <tr><td><code>progreso</code></td><td><code>fase</code>, <code>archivo</code>, <code>ruta</code>, <code>estatus</code>, <code>hash</code>, <code>peso</code>, <code>completados</code>, <code>total</code>, <code>porcentaje</code>, <code>item</code></td></tr>
+      <tr><td><code>error</code></td><td><code>msj</code></td></tr>
+      <tr><td><code>finalizado</code></td><td><code>completado</code>, <code>procesados</code>, <code>fallidos</code>, <code>pendientes_bd</code>, <code>manifiesto</code>, <code>duracion</code>, <code>items</code>, <code>respuestas_api</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    Cada evento se replica por <strong>WebSocket</strong> al usuario (<code>WSHub.SendMessageToUser</code>, canal
+    <code>sistema</code>), útil para barras de progreso en paneles.
+  </p>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>7. Alta disponibilidad (jobs durables)</h2>
+  <p>
+    Cuando se usa <code>async_db=true</code> (o cuando hay registros pendientes), el estado se persiste en la colección
+    <strong><code>sys-upload-jobs</code></strong> para que cualquier nodo del clúster pueda retomarlo.
+  </p>
+  <table class="minimal-table">
+    <thead>
+      <tr><th>Estado</th><th>Significado</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>UPLOADED</code></td><td>Archivos almacenados; Fase 2 pendiente (job asíncrono).</td></tr>
+      <tr><td><code>PROCESSING_DB</code></td><td>Registro en BD en curso.</td></tr>
+      <tr><td><code>PARTIAL</code></td><td>Hubo fallos parciales; se reintentará con backoff.</td></tr>
+      <tr><td><code>COMPLETED</code></td><td>Todos los registros insertados.</td></tr>
+      <tr><td><code>FAILED</code></td><td>Se agotaron los reintentos (<code>max_intentos</code>, por defecto 5).</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>Backoff</strong>: 10 s → 30 s → … con tope de 10 minutos.</li>
+    <li><strong>Lease</strong> de 2 minutos por job: un nodo caído libera el arriendo y otro lo reclama.</li>
+    <li><strong>Reconciliador</strong> cada 30 s (<code>IniciarWorkerReconciliacionBuckets</code>) con reclamo atómico (<code>FindOneAndUpdate</code>).</li>
+    <li><strong>Manifiesto local</strong>: en backend local se escribe <code>_manifest_&lt;trx&gt;.json</code> con los registros pendientes para reanudación.</li>
+    <li>Consulta y reanudación manual por API: <code>GET /filebuckets/jobs/{trx}</code> y <code>POST /filebuckets/jobs/{trx}/resume</code>.</li>
+  </ul>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>8. Límites y configuración</h2>
+  <p>Cuotas por nodo, sección <code>[uploads]</code> de <code>sandra.ini</code>:</p>
+  <table class="minimal-table">
+    <thead>
+      <tr><th>Clave ini</th><th>Default</th><th>Descripción</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>max_concurrent_uploads</code></td><td>32</td><td>Subidas simultáneas por nodo (al superarse → <code>429</code>).</td></tr>
+      <tr><td><code>max_file_size_mb</code></td><td>512</td><td>Tamaño máximo por archivo.</td></tr>
+      <tr><td><code>max_request_size_mb</code></td><td>2048</td><td>Tamaño máximo total por petición.</td></tr>
+      <tr><td><code>max_files_per_request</code></td><td>500</td><td>Nº máximo de archivos por petición.</td></tr>
+      <tr><td><code>db_workers</code></td><td>8</td><td>Workers concurrentes para la Fase 2.</td></tr>
+      <tr><td><code>fsync_local</code></td><td>false</td><td>Fuerza <code>Sync()</code> en escritura local.</td></tr>
+    </tbody>
+  </table>
+  <p>Backend de almacenamiento, sección <code>[storage]</code>:</p>
+  <pre class="code-block"><code>[storage]
+driver = local          ; local | s3
+endpoint = http://127.0.0.1:9000
+bucket = sandra-files
+region = us-east-1
+path_style = true
+; credenciales recomendadas por entorno:
+; SANDRA_S3_ACCESS_KEY / SANDRA_S3_SECRET_KEY</code></pre>
+  <p>
+    Si <code>driver=s3</code> pero faltan <code>endpoint</code> o <code>bucket</code> (o falla la inicialización), el
+    backend cae de forma segura a <strong>local</strong>.
+  </p>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>9. Ejemplos de consumo</h2>
+
+  <h3>9.1 cURL</h3>
+  <pre class="code-block"><code># Subida simple con función de BD y retorno del código de carpeta
+curl -X POST "https://sandbox.local/v1/api/filebuckets?identificador=EXP-2026&amp;funcion=Sicoex:InsertFile&amp;retorno=true" \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "archivos=@informe.pdf" \
+  -F "archivos=@anexo.pdf"
+
+# Modo asíncrono (responde de inmediato y procesa BD en segundo plano)
+curl -X POST "https://sandbox.local/v1/api/filebuckets?identificador=EXP-2026&amp;async_db=true" \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "archivos=@lote.zip"
+
+# Progreso en vivo (NDJSON, sin buffer)
+curl -N -X POST "https://sandbox.local/v1/api/filebuckets?stream=ndjson" \
+  -H "Authorization: Bearer $TOKEN" -H "Accept: application/x-ndjson" \
+  -F "archivos=@a.pdf" -F "archivos=@b.pdf"
+
+# Estado y reanudación de un job
+curl -H "Authorization: Bearer $TOKEN" "https://sandbox.local/v1/api/filebuckets/jobs/TRX-1733732142"
+curl -X POST -H "Authorization: Bearer $TOKEN" "https://sandbox.local/v1/api/filebuckets/jobs/TRX-1733732142/resume"</code></pre>
+
+  <h3>9.2 PHP (cURL)</h3>
+  <pre class="code-block"><code>&lt;?php
+$base  = 'https://sandbox.local/v1/api/filebuckets';
+$token = getenv('SANDRA_TOKEN');
+
+$query = http_build_query([
+    'identificador' =&gt; 'EXP-2026',
+    'funcion'       =&gt; 'Sicoex:InsertFile',
+    'retorno'       =&gt; 'true',
+]);
+
+$body = [
+    // Cualquier clave con archivo es válida; usamos 'archivos[]'
+    'archivos[0]' =&gt; new CURLFile('/ruta/informe.pdf', 'application/pdf', 'informe.pdf'),
+    'archivos[1]' =&gt; new CURLFile('/ruta/anexo.pdf',   'application/pdf', 'anexo.pdf'),
+];
+
+$headersResp = [];
+$ch = curl_init("$base?$query");
+curl_setopt_array($ch, [
+    CURLOPT_POST           =&gt; true,
+    CURLOPT_POSTFIELDS     =&gt; $body,
+    CURLOPT_HTTPHEADER     =&gt; ["Authorization: Bearer $token"],
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_TIMEOUT        =&gt; 300,
+    CURLOPT_HEADERFUNCTION =&gt; function ($ch, $line) use (&amp;$headersResp) {
+        $p = strpos($line, ':');
+        if ($p !== false) {
+            $headersResp[strtolower(trim(substr($line, 0, $p)))] = trim(substr($line, $p + 1));
+        }
+        return strlen($line);
+    },
+]);
+
+$resp = curl_exec($ch);
+$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+if ($resp === false) {
+    throw new RuntimeException('cURL: ' . curl_error($ch));
+}
+curl_close($ch);
+
+if ($code === 429) {
+    // Backpressure: reintentar respetando Retry-After
+    $retry = (int)($headersResp['retry-after'] ?? 2);
+    sleep($retry &gt; 0 ? $retry : 2);
+    // ... reintentar
+}
+
+$data = json_decode($resp, true);
+if (($data['tipo'] ?? null) !== 1) {
+    throw new RuntimeException('Error: ' . ($data['msj'] ?? 'desconocido'));
+}
+print_r($data['contenido']);</code></pre>
+
+  <h3>9.3 Angular (HttpClient)</h3>
+  <pre class="code-block"><code>import { Injectable } from '@angular/core';
+import { HttpClient, HttpEventType, HttpRequest } from '@angular/common/http';
+
+@Injectable({ providedIn: 'root' })
+export class FileBucketsService {
+  private api = 'https://sandbox.local/v1/api/filebuckets';
+
+  constructor(private http: HttpClient) {}
+
+  subir(archivos: File[], identificador: string, funcion = 'Sicoex:InsertFile') {
+    const form = new FormData();
+    archivos.forEach(f =&gt; form.append('archivos', f));
+    form.append('identificador', identificador);
+    form.append('funcion', funcion);
+    form.append('retorno', 'true');
+
+    const req = new HttpRequest('POST', this.api, form, {
+      reportProgress: true,
+      headers: { Authorization: `Bearer ${this.token}` }
+    });
+
+    return this.http.request(req); // eventos: UploadProgress | Response
+  }
+}
+
+// En el componente:
+this.svc.subir(files, 'EXP-2026').subscribe(ev =&gt; {
+  if (ev.type === HttpEventType.UploadProgress &amp;&amp; ev.total) {
+    this.pct = Math.round(100 * ev.loaded / ev.total);
+  } else if (ev.type === HttpEventType.Response) {
+    console.log(ev.body); // utils.Mensajes
+  }
+});</code></pre>
+  <p>
+    Para <strong>progreso del servidor</strong> (Fase 1+2) usa streaming con <code>fetch</code> y un lector de
+    <em>stream</em> (SSE/NDJSON son POST, por lo que <code>EventSource</code> no aplica):
+  </p>
+  <pre class="code-block"><code>async subirConProgreso(files: File[], id: string) {
+  const form = new FormData();
+  files.forEach(f =&gt; form.append('archivos', f));
+  form.append('identificador', id);
+
+  const res = await fetch(`${this.api}?stream=ndjson`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${this.token}` },
+    body: form
+  });
+
+  const reader = res.body!.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const evt = JSON.parse(line); // {evento, porcentaje, ...}
+      if (evt.evento === 'progreso') this.pct = evt.porcentaje;
+      if (evt.evento === 'finalizado') console.log('OK', evt);
+    }
+  }
+}</code></pre>
+
+  <h3>9.4 Java · Spring (RestTemplate)</h3>
+  <pre class="code-block"><code>import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
+
+import java.io.File;
+import java.util.List;
+
+public class FileBucketsClient {
+
+    private final RestTemplate rest = new RestTemplate();
+    private final String base = "https://sandbox.local/v1/api/filebuckets";
+    private final String token = System.getenv("SANDRA_TOKEN");
+
+    public String subir(List&lt;File&gt; archivos, String identificador) {
+        MultiValueMap&lt;String, Object&gt; body = new LinkedMultiValueMap&lt;&gt;();
+        for (File f : archivos) {
+            body.add("archivos", new FileSystemResource(f));
+        }
+        body.add("identificador", identificador);
+        body.add("funcion", "Sicoex:InsertFile");
+        body.add("retorno", "true");
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.setBearerAuth(token);
+
+        HttpEntity&lt;MultiValueMap&lt;String, Object&gt;&gt; req = new HttpEntity&lt;&gt;(body, headers);
+
+        ResponseEntity&lt;String&gt; resp =
+            rest.postForEntity(base, req, String.class);
+
+        if (resp.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
+            // Leer Retry-After y reintentar
+        }
+        return resp.getBody(); // utils.Mensajes en JSON
+    }
+}</code></pre>
+  <p>
+    Para <em>streaming</em> se recomienda <code>WebClient</code> con <code>bodyToFlux</code> sobre
+    <code>application/x-ndjson</code> y consumir línea a línea.
+  </p>
+
+  <h3>9.5 Golang (net/http + multipart)</h3>
+  <pre class="code-block"><code>package main
+
+import (
+    "bytes"
+    "fmt"
+    "io"
+    "mime/multipart"
+    "net/http"
+    "os"
+)
+
+func subir(archivos []string, identificador, token string) error {
+    var body bytes.Buffer
+    mw := multipart.NewWriter(&amp;body)
+
+    _ = mw.WriteField("identificador", identificador)
+    _ = mw.WriteField("funcion", "Sicoex:InsertFile")
+    _ = mw.WriteField("retorno", "true")
+
+    for _, path := range archivos {
+        f, err := os.Open(path)
+        if err != nil {
+            return err
+        }
+        part, err := mw.CreateFormFile("archivos", path)
+        if err != nil {
+            f.Close()
+            return err
+        }
+        if _, err = io.Copy(part, f); err != nil {
+            f.Close()
+            return err
+        }
+        f.Close()
+    }
+    _ = mw.Close()
+
+    url := "https://sandbox.local/v1/api/filebuckets?identificador=" + identificador
+    req, _ := http.NewRequest(http.MethodPost, url, &amp;body)
+    req.Header.Set("Content-Type", mw.FormDataContentType())
+    req.Header.Set("Authorization", "Bearer "+token)
+
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        return err
+    }
+    defer resp.Body.Close()
+
+    if resp.StatusCode == http.StatusTooManyRequests {
+        return fmt.Errorf("backpressure 429 (Retry-After=%s)", resp.Header.Get("Retry-After"))
+    }
+    out, _ := io.ReadAll(resp.Body)
+    fmt.Println(resp.StatusCode, string(out))
+    return nil
+}</code></pre>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>10. Códigos de estado y errores</h2>
+  <table class="minimal-table">
+    <thead>
+      <tr><th>Código</th><th>Cuándo</th><th>Cuerpo</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>200</code></td><td>Procesado (o streaming iniciado).</td><td><code>utils.Mensajes</code> / eventos</td></tr>
+      <tr><td><code>400</code></td><td>El cuerpo no es <code>multipart/form-data</code> o falta <code>trx</code>.</td><td><code>{"msj": "..."}</code></td></tr>
+      <tr><td><code>404</code></td><td>Job/transacción no encontrada (<code>/jobs/{trx}</code>).</td><td><code>{"msj": "..."}</code></td></tr>
+      <tr><td><code>429</code></td><td>Se alcanzó <code>max_concurrent_uploads</code>.</td><td>Error JSON + <code>Retry-After</code></td></tr>
+      <tr><td><code>500</code></td><td>Ningún archivo se guardó y hubo errores.</td><td><code>{"msj": "Error procesando archivos: ..."}</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    En modo streaming, los fallos se comunican con el evento <code>error</code> en lugar de un código HTTP, ya que la
+    respuesta <code>200</code> se envió al iniciar.
+  </p>
+</div>
+
+<div class="section-separator"></div>
+
+<div class="section">
+  <h2>11. Buenas prácticas</h2>
+  <ul>
+    <li><strong>Usa <code>identificador</code> estable</strong> por expediente/usuario: define el bucket y evita colisiones.</li>
+    <li><strong>Define <code>funcion</code></strong> si necesitas registro en BD; omítela para almacenamiento puro.</li>
+    <li><strong>Para lotes grandes</strong> usa <code>async_db=true</code> y consulta el job con <code>/jobs/{trx}</code>.</li>
+    <li><strong>Envía <code>X-Content-SHA256</code></strong> para validación de integridad extremo a extremo.</li>
+    <li><strong>Respeta <code>429</code> + <code>Retry-After</code></strong> y aplica reintentos con backoff en el cliente.</li>
+    <li><strong>En HA</strong> configura <code>[storage] driver=s3</code> (MinIO) y comparte MongoDB; los jobs se reconcilian entre nodos.</li>
+    <li><strong>Activa <code>git=true</code></strong> solo si necesitas versionado y usas backend local.</li>
+    <li><strong>No asumas nombres reversibles</strong>: guarda el mapeo <code>nombre</code> ↔ <code>docu</code> desde la respuesta.</li>
+  </ul>
+</div>

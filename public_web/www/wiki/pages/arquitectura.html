@@ -1,17 +1,172 @@
+<section class="hero">
+  <div class="hero-label"><i data-lucide="layers"></i><span>Arquitectura</span></div>
+  <h1>Arquitectura por capas y servicios</h1>
+  <p>
+    Sandra Server se estructura como un <strong>daemon Go</strong> modular que expone servicios de seguridad,
+    integración y datos bajo una configuración única. Esta vista describe cómo se relacionan los componentes
+    para soportar operación continua y escalamiento horizontal.
+  </p>
+</section>
 
-<header class="section-title">
-  <h1>Arquitectura - Servidor Web</h1>
-</header>
+<div class="section">
+  <h2>Vista de capas</h2>
+  <p>
+    La plataforma separa responsabilidades en capas: entrada segura, enrutamiento de servicios, lógica de negocio
+    y persistencia. Esto permite evolucionar un servicio (por ejemplo FileBuckets o WebSockets) sin afectar
+    el resto del sistema.
+  </p>
 
-
-  <div class="image-container">
-    <img src="assets/img/daemon.png" alt="Imagen Daemo" width="800">
+  <div class="diagram">
+    <div class="diagram-title"><i data-lucide="network"></i>Capas de ejecución</div>
+    <div class="arch-layers">
+      <div class="arch-layer">
+        <div class="arch-layer-label">Capa 1 · Perímetro</div>
+        <div class="arch-layer-items">
+          <div class="arch-node">TLS / HTTP2<small>Puertos 80/443/8443</small></div>
+          <div class="arch-node">WAF / Proxy<small>Filtrado y límites</small></div>
+          <div class="arch-node">Rate limit<small>DoS guard</small></div>
+        </div>
+      </div>
+      <div class="arch-connector" aria-hidden="true">▼</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Capa 2 · Acceso</div>
+        <div class="arch-layer-items">
+          <div class="arch-node accent">Autenticación<small>Login + TOTP</small></div>
+          <div class="arch-node accent">Autorización<small>JWT · RBAC</small></div>
+          <div class="arch-node accent">Integridad<small>Firmas / contexto</small></div>
+        </div>
+      </div>
+      <div class="arch-connector" aria-hidden="true">▼</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Capa 3 · Servicios</div>
+        <div class="arch-layer-items">
+          <div class="arch-node">API REST<small>Recursos y CRUD</small></div>
+          <div class="arch-node">APIs dinámicas<small>Funciones/Drivers</small></div>
+          <div class="arch-node">WebSocket Hub<small>Mensajería RT</small></div>
+          <div class="arch-node">FileBuckets<small>Ingesta masiva</small></div>
+        </div>
+      </div>
+      <div class="arch-connector" aria-hidden="true">▼</div>
+      <div class="arch-layer">
+        <div class="arch-layer-label">Capa 4 · Datos</div>
+        <div class="arch-layer-items">
+          <div class="arch-node">MongoDB<small>Operación / trazas</small></div>
+          <div class="arch-node">PostgreSQL<small>Dominios de negocio</small></div>
+          <div class="arch-node">Storage local/S3<small>Objetos y backups</small></div>
+          <div class="arch-node">gRPC Sentinel<small>Cálculo Rust</small></div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="section">
-      <p>
-          En términos sencillos, un servidor web es un ordenador que almacena, procesa y entrega 
-          archivos de sitios web a los usuarios desde un navegador siendo este un programa informático que 
-          procesa una aplicación del lado del servidor, realizando conexiones 
-          bidireccionales o unidireccionales con el cliente, generando  respuestas en cualquier lenguaje.
-      </p>
+</div>
+
+<div class="section">
+  <h2>Componentes principales</h2>
+  <table class="minimal-table">
+    <thead>
+      <tr>
+        <th>Componente</th>
+        <th>Responsabilidad</th>
+        <th>Evidencia en código</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Core / Entrypoint</strong></td>
+        <td>Arranque del daemon, carga de configuración y registro de servicios.</td>
+        <td><code>go/sandra/core/core.go</code></td>
+      </tr>
+      <tr>
+        <td><strong>Config INI</strong></td>
+        <td>Puertos, certificados, drivers y comportamiento por entorno.</td>
+        <td><code>sandra.ini</code> · <code>core/system/ini.go</code></td>
+      </tr>
+      <tr>
+        <td><strong>API layer</strong></td>
+        <td>Handlers REST/WS, validación de payload y respuesta estandarizada.</td>
+        <td><code>core/api/*</code></td>
+      </tr>
+      <tr>
+        <td><strong>Security</strong></td>
+        <td>Vault, JWT, firmas HMAC/RSA, derivación Argon2id y políticas.</td>
+        <td><code>core/internal/security/*</code></td>
+      </tr>
+      <tr>
+        <td><strong>Hub WebSocket</strong></td>
+        <td>Conexiones en tiempo real, broadcast seguro y sincronización de sesiones.</td>
+        <td><code>core/system/hub.go</code></td>
+      </tr>
+      <tr>
+        <td><strong>Integración motor</strong></td>
+        <td>Delegación de cálculo intensivo al motor Sandra Sentinel (Rust) por gRPC.</td>
+        <td><code>compile.sh</code> / workspace Go multi-módulo</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>Flujo de solicitud (resumen)</h2>
+  <div class="phase-track">
+    <div class="phase-item">
+      <div class="phase-num">1</div>
+      <div class="phase-body">
+        <span class="phase-meta">Ingreso</span>
+        <h3>Recepción y validación perimetral</h3>
+        <p>La petición entra por TLS, se aplican límites de tamaño/tiempo y reglas WAF antes de enrutar.</p>
+      </div>
+    </div>
+    <div class="phase-item">
+      <div class="phase-num">2</div>
+      <div class="phase-body">
+        <span class="phase-meta">Confianza</span>
+        <h3>Autenticación y autorización</h3>
+        <p>Se valida identidad (JWT/2FA) y permisos por rol/endpoint. Las acciones sensibles dejan traza.</p>
+      </div>
+    </div>
+    <div class="phase-item">
+      <div class="phase-num">3</div>
+      <div class="phase-body">
+        <span class="phase-meta">Ejecución</span>
+        <h3>Servicio de negocio</h3>
+        <p>El handler ejecuta lógica, orquesta drivers/bases de datos o delega a Sentinel por gRPC.</p>
+      </div>
+    </div>
+    <div class="phase-item">
+      <div class="phase-num">4</div>
+      <div class="phase-body">
+        <span class="phase-meta">Respuesta</span>
+        <h3>Resultado auditable</h3>
+        <p>Se responde con contrato JSON uniforme y se registra métrica/log para observabilidad.</p>
+      </div>
+    </div>
   </div>
+</div>
+
+<div class="section">
+  <h2>Decisiones de diseño relevantes</h2>
+  <div class="principles">
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="cpu"></i><h4>Go para IO concurrente</h4></div>
+      <p>Goroutines y canales para manejar miles de conexiones HTTP/WS con bajo overhead.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="shield-check"></i><h4>Defensa en profundidad</h4></div>
+      <p>Validación en perímetro, acceso, payload y ejecución (blacklist de comandos y sandbox).</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="database"></i><h4>Persistencia poliglota</h4></div>
+      <p>MongoDB para operación flexible y PostgreSQL para dominios relacionales según el producto.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="package"></i><h4>Despliegue reproducible</h4></div>
+      <p>Build multi-arquitectura con <code>compile.sh</code> y configuración externa por entorno.</p>
+    </div>
+  </div>
+</div>
+
+<div class="callout info">
+  <strong>Relación con el ecosistema:</strong> Sandra Server actúa como plano de integración (Valquiria/ESB).
+  Los cálculos masivos se delegan a <em>Sandra Sentinel</em> (Rust) y las interfaces de operación a los
+  frontends Angular/Tauri.
+</div>

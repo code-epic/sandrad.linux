@@ -1,0 +1,160 @@
+<section class="hero">
+  <div class="hero-label"><i data-lucide="map"></i><span>Plan de evolución</span></div>
+  <h1>Fases del proyecto y guía de modernización</h1>
+  <p>
+    Esta hoja define una ruta pragmática para evolucionar la wiki y, en paralelo, alinear la documentación
+    con los servicios reales de Sandra 4.1. El objetivo es mantener <strong>código limpio</strong>,
+    documentación verificable y una experiencia de lectura sobria.
+  </p>
+</section>
+
+<div class="section">
+  <h2>Fases de entrega</h2>
+  <div class="phase-track">
+    <div class="phase-item">
+      <div class="phase-num">1</div>
+      <div class="phase-body">
+        <span class="phase-meta">Fase 1 · Base visual</span>
+        <h3>Normalizar diseño y tokens</h3>
+        <p>Paleta sage (verde pastel seco), tipografía, espaciado y componentes base (cards, tablas, callouts, código). Sin romper rutas ni contenido.</p>
+      </div>
+    </div>
+    <div class="phase-item">
+      <div class="phase-num">2</div>
+      <div class="phase-body">
+        <span class="phase-meta">Fase 2 · Arquitectura de información</span>
+        <h3>Ordenar por dominios de servicio</h3>
+        <p>Menú agrupado (Plataforma / Seguridad / Servicios core / Integración / Configuración). Navegación por hash y breadcrumbs.</p>
+      </div>
+    </div>
+    <div class="phase-item">
+      <div class="phase-num">3</div>
+      <div class="phase-body">
+        <span class="phase-meta">Fase 3 · Contenido vivo</span>
+        <h3>Vincular docs con el código y la operación</h3>
+        <p>Referenciar <code>sandra.ini</code>, endpoints reales, módulos Go y runbooks. Marcar ejemplos como “referencia” vs “contrato vigente”.</p>
+      </div>
+    </div>
+    <div class="phase-item">
+      <div class="phase-num">4</div>
+      <div class="phase-body">
+        <span class="phase-meta">Fase 4 · Calidad y entrega</span>
+        <h3>Accesibilidad, rendimiento y PDF</h3>
+        <p>Contraste AA, foco visible, motion-reduce, imágenes optimizadas, SW actualizado y exportación PDF consistente.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Mejoras aplicadas en esta iteración</h2>
+  <table class="minimal-table">
+    <thead>
+      <tr>
+        <th>Área</th>
+        <th>Antes</th>
+        <th>Ahora</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Paleta</strong></td>
+        <td>Verde brillante tipo “Mongo”, alto contraste neón.</td>
+        <td>Verde <em>sage</em> pastel/seco con neutros cálidos, apto para lectura prolongada.</td>
+      </tr>
+      <tr>
+        <td><strong>Estructura CSS</strong></td>
+        <td>Reglas largas, colores duros repetidos.</td>
+        <td>Tokens CSS (<code>:root</code>), componentes reutilizables y secciones comentadas.</td>
+      </tr>
+      <tr>
+        <td><strong>Navegación</strong></td>
+        <td>Lista plana, enlaces comentados en el HTML.</td>
+        <td>Menú por dominios, breadcrumb, búsqueda con atajo <code>/</code> y estado activo.</td>
+      </tr>
+      <tr>
+        <td><strong>Contenido</strong></td>
+        <td>Intro genérica centrada en marketing.</td>
+        <td>Visión orientada a servicios, mapa de arquitectura y vínculos a contratos reales.</td>
+      </tr>
+      <tr>
+        <td><strong>Animaciones</strong></td>
+        <td>Glow/pulse constante.</td>
+        <td>Transiciones suaves de entrada y hover; respeto a <code>prefers-reduced-motion</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>JS</strong></td>
+        <td>Carga básica sin normalización de rutas.</td>
+        <td>Sanitización de hash, realce de bloques de código, manejo de errores y accesibilidad.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>Vinculación con documentos del proyecto</h2>
+  <p>La wiki debe funcionar como índice navegable del conocimiento operativo de Sandra. Referencias canónicas:</p>
+  <table class="minimal-table">
+    <thead>
+      <tr>
+        <th>Fuente</th>
+        <th>Qué aporta</th>
+        <th>Uso en la wiki</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>go/sandra/README.md</code></td>
+        <td>Arquitectura v4.1, seguridad, puertos, arranque y changelog.</td>
+        <td>Base técnica de Arquitectura, Seguridad y Operación.</td>
+      </tr>
+      <tr>
+        <td><code>go/sandra/sandra.ini</code></td>
+        <td>Configuración real (puertos, drivers, storage, modos).</td>
+        <td>Sección Configuración: contratos y valores por entorno.</td>
+      </tr>
+      <tr>
+        <td><code>core/api/*</code> y <code>core/system/*</code></td>
+        <td>Contratos reales de handlers y comportamiento del runtime.</td>
+        <td>Ejemplos de endpoints y flujos (REST, WS, FileBuckets).</td>
+      </tr>
+      <tr>
+        <td><code>man/</code> (LaTeX)</td>
+        <td>Manuales formales y material de entrega.</td>
+        <td>Fuente para anexos/PDF y glosario institucional.</td>
+      </tr>
+      <tr>
+        <td><code>orquestador/</code></td>
+        <td>Mapa de agentes (Odin, Valquiria, Loki, Ela, Freya…).</td>
+        <td>Contexto de ecosistema y responsabilidades por producto.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>Backlog recomendado (siguiente iteración)</h2>
+  <div class="principles">
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="file-check-2"></i><h4>Contratos por servicio</h4></div>
+      <p>Cada página: propósito, endpoint/config, request/response real, errores y observabilidad.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="image"></i><h4>Diagramas actualizados</h4></div>
+      <p>Reemplazar PNGs estáticos por SVG/diagramas versionados (Mermaid exportado) con la paleta sage.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="check-circle"></i><h4>Validación documental</h4></div>
+      <p>Checklist de revisión: enlaces rotos, ejemplos probados, versión y fecha de vigencia.</p>
+    </div>
+    <div class="principle">
+      <div class="principle-header"><i data-lucide="globe"></i><h4>Publicación</h4></div>
+      <p>Versionar la wiki junto al release de Sandra (`CHANGELOG`) y generar PDF por hito.</p>
+    </div>
+  </div>
+</div>
+
+<div class="callout warn">
+  <strong>Criterio de calidad:</strong> una página de servicio se considera “lista” cuando su ejemplo
+  fue verificado contra el handler/config actual y declara su versión/fecha de vigencia.
+</div>

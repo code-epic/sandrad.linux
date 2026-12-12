@@ -1,115 +1,175 @@
+/**
+ * Sandra Wiki · loader SPA mínimo
+ * - Carga páginas parciales en #content
+ * - Maneja navegación por hash, estado activo y búsqueda
+ * - Re-inicializa iconos Lucide tras cada carga
+ */
 document.addEventListener('DOMContentLoaded', () => {
   const contentEl = document.getElementById('content');
   const loaderEl = document.getElementById('loader');
-  const navLinks = document.querySelectorAll('.nav a');
+  const navLinks = Array.from(document.querySelectorAll('.nav a[href^="#pages/"]'));
   const searchInput = document.getElementById('q');
   const clearSearchBtn = document.getElementById('clear-q');
+  const currentLabel = document.getElementById('current-page-label');
 
-  /**
-   * Carga el contenido de una página de forma asíncrona.
-   * @param {string} path - La ruta al archivo HTML a cargar.
-   */
+  const DEFAULT_PAGE = 'pages/index.html';
+
+  const setLoading = (isLoading) => {
+    loaderEl.classList.toggle('hidden', !isLoading);
+    loaderEl.setAttribute('aria-busy', String(isLoading));
+  };
+
+  const normalizePath = (hash) => {
+    const raw = (hash || '').replace(/^#/, '').trim();
+    if (!raw) return DEFAULT_PAGE;
+    // Solo permitir páginas locales dentro de /pages/
+    if (!raw.startsWith('pages/') || raw.includes('..')) return DEFAULT_PAGE;
+    return raw;
+  };
+
+  const titleForPath = (path) => {
+    const link = navLinks.find((a) => a.getAttribute('href') === `#${path}`);
+    if (link) return link.textContent.trim();
+    return path.split('/').pop().replace(/\.html$/, '').replace(/[-_]/g, ' ');
+  };
+
+  const updateActiveLink = (path) => {
+    navLinks.forEach((link) => {
+      const isActive = link.getAttribute('href') === `#${path}`;
+      link.classList.toggle('active', isActive);
+      if (isActive) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    if (currentLabel) currentLabel.textContent = titleForPath(path);
+  };
+
+  const enhanceCodeBlocks = (root) => {
+    // Añade cabecera discreta a bloques de código que no la tengan
+    root.querySelectorAll('.code-block').forEach((block) => {
+      if (block.querySelector('.code-block-header')) return;
+      // Detectar lenguaje por contenido simple
+      const code = block.querySelector('code');
+      const text = (code ? code.textContent : '').trim();
+      let lang = 'código';
+      if (/^\s*[{[]/.test(text)) lang = 'json';
+      else if (/\b(func|package|import|go )\b/.test(text)) lang = 'go';
+      else if (/\b(def |import |from )\b/.test(text)) lang = 'python';
+      else if (/\b(const|let|function|=>|import )\b/.test(text)) lang = 'js';
+      else if (/\b(<\?php|curl_setopt|CURLFile)\b/.test(text)) lang = 'php';
+      else if (/\b(public class|System\.out|RestTemplate)\b/.test(text)) lang = 'java';
+      else if (/<\/?[a-z]/i.test(text)) lang = 'html';
+      else if (/^\s*(server|location|upstream)\b/m.test(text)) lang = 'nginx';
+      else if (/^\s*(\[|#)\w/m.test(text) && /=/.test(text)) lang = 'ini';
+
+      const header = document.createElement('div');
+      header.className = 'code-block-header';
+      header.innerHTML = `
+        <div class="code-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span class="code-lang">${lang}</span>
+      `;
+      // envolver pre existente: insertamos header antes del pre
+      const pre = block.querySelector('pre');
+      if (pre) block.insertBefore(header, pre);
+      else block.prepend(header);
+    });
+  };
+
   const loadContent = async (path) => {
-    // Si no hay path, usa la página de introducción por defecto.
-    const url = path || 'pages/index.html';
-
-    // 1. Mostrar el loader y limpiar contenido anterior.
-    loaderEl.classList.remove('hidden');
+    const safePath = normalizePath(`#${path}`);
+    setLoading(true);
     contentEl.innerHTML = '';
+    contentEl.classList.remove('fade-in');
 
     try {
-      const response = await fetch(url, { cache: 'no-store' });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
+      const response = await fetch(safePath, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status} al cargar ${safePath}`);
       const html = await response.text();
-      contentEl.innerHTML = html;
 
-      // 2. Re-inicializar los iconos en el nuevo contenido.
-      if (window.lucide) {
+      // Parseo aislado: insertamos solo el body del fragmento
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      // Las páginas son fragmentos (sin <html> completo útil), pero por seguridad:
+      const fragment = doc.body ? doc.body.innerHTML : html;
+      contentEl.innerHTML = fragment;
+
+      enhanceCodeBlocks(contentEl);
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
 
-      // 3. Añadir animación de entrada.
+      // Reflow para reiniciar animación
+      void contentEl.offsetWidth;
       contentEl.classList.add('fade-in');
-      contentEl.addEventListener('animationend', () => {
-        contentEl.classList.remove('fade-in');
-      }, { once: true });
 
-    } catch (error) {
-      console.error('Error al cargar la página:', error);
-      contentEl.innerHTML = `
-        <div class="error-page">
-          <h2>Error al cargar el contenido</h2>
-          <p>No se pudo encontrar la página solicitada. Por favor, intenta de nuevo o selecciona otra sección.</p>
-        </div>`;
-    } finally {
-      // 4. Ocultar el loader.
-      loaderEl.classList.add('hidden');
-    }
-  };
-
-  /**
-   * Actualiza el enlace activo en la navegación.
-   */
-  const updateActiveLink = () => {
-    const currentHash = window.location.hash || '#pages/index.html';
-    navLinks.forEach(link => {
-      if (link.getAttribute('href') === currentHash) {
-        link.classList.add('active');
+      // Accesibilidad/UX: llevar el foco al inicio del contenido en móvil
+      if (window.matchMedia('(max-width: 860px)').matches) {
+        contentEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
       } else {
-        link.classList.remove('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-    });
-  };
-
-  /**
-   * Maneja el cambio de ruta (hash) en la URL.
-   */
-  const handleRouteChange = () => {
-    const path = window.location.hash.substring(1);
-    loadContent(path);
-    updateActiveLink();
-  };
-
-  /**
-   * Filtra los enlaces de navegación según el texto de búsqueda.
-   */
-  const handleSearch = (event) => {
-    const query = event.target.value.toLowerCase();
-
-    // Muestra u oculta el botón de limpiar de forma más robusta
-    if (query.length > 0) {
-      clearSearchBtn.classList.remove('hidden');
-      clearSearchBtn.style.opacity = '1';
-      clearSearchBtn.style.pointerEvents = 'auto';
-    } else {
-      clearSearchBtn.classList.add('hidden');
-      clearSearchBtn.style.opacity = '0';
-      clearSearchBtn.style.pointerEvents = 'none';
+    } catch (error) {
+      console.error('Error cargando página:', error);
+      contentEl.innerHTML = `
+        <div class="callout warn" role="alert">
+          <strong>No se pudo cargar el contenido.</strong>
+          <p style="margin:0.5rem 0 0">La página <code>${safePath}</code> no está disponible. Verifica el enlace o recarga la wiki.</p>
+        </div>`;
+      if (window.lucide) window.lucide.createIcons();
+    } finally {
+      setLoading(false);
     }
+  };
 
-    navLinks.forEach(link => {
+  const handleRouteChange = () => {
+    const path = normalizePath(window.location.hash);
+    // Normalizar hash si venía vacío o inválido
+    if (window.location.hash !== `#${path}`) {
+      window.location.replace(`#${path}`);
+      return;
+    }
+    loadContent(path);
+    updateActiveLink(path);
+  };
+
+  const applySearch = () => {
+    const query = (searchInput.value || '').trim().toLowerCase();
+    clearSearchBtn.classList.toggle('visible', query.length > 0);
+
+    navLinks.forEach((link) => {
       const text = link.textContent.toLowerCase();
-      // Muestra u oculta el enlace según coincida con la búsqueda.
-      link.style.display = text.includes(query) ? '' : 'none';
+      const match = !query || text.includes(query);
+      link.style.display = match ? '' : 'none';
     });
+
+    // Abrir details cuando hay búsqueda para mostrar resultados
+    if (query) {
+      document.querySelectorAll('.nav details').forEach((d) => { d.open = true; });
+    }
   };
-  
-  const clearSearch = () => {
+
+  searchInput.addEventListener('input', applySearch);
+  clearSearchBtn.addEventListener('click', () => {
     searchInput.value = '';
-    // Dispara manualmente el evento 'input' para que handleSearch se ejecute y actualice la UI
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    applySearch();
     searchInput.focus();
-  };
+  });
 
-  // --- Event Listeners ---
+  // Permitir "/" para enfocar búsqueda
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+    if (e.key === 'Escape' && document.activeElement === searchInput) {
+      searchInput.value = '';
+      applySearch();
+      searchInput.blur();
+    }
+  });
+
   window.addEventListener('hashchange', handleRouteChange);
-  searchInput.addEventListener('input', handleSearch);
-  clearSearchBtn.addEventListener('click', clearSearch);
 
-  // --- Inicialización ---
-  handleRouteChange(); // Cargar contenido inicial.
+  // Estado inicial
+  applySearch();
+  handleRouteChange();
 });
