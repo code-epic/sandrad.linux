@@ -3,17 +3,16 @@
 
 <head>
   <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Sandra Web Panel</title>
   <base href="./"/>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="description" content="En informática un Bus de Servicio Empresarial es un modelo de arquitectura de software que gestiona la comunicación entre servicios web. Es un componente fundamental de la Arquitectura Orientada a Servicios."/>
   <meta name="keywords" content="En informática un Bus de Servicio Empresarial es un modelo de arquitectura de software que gestiona la comunicación entre servicios web. Es un componente fundamental de la Arquitectura Orientada a Servicios."/>
   <meta name="author" content="Code Epic Technologies"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 
 
   <link rel="icon" type="image/x-icon" href="favicon.ico"/>
+  <link rel="preload" as="image" href="assets/images/logo/logo.webp"/>
   <style type="text/css">
     #loading-bg {
       width: 100%;
@@ -124,7 +123,7 @@
       }
     }
   </style>
-<link rel="stylesheet" href="styles-EI6CXO3A.css"></head>
+<link rel="stylesheet" href="styles-4OUYNK3W.css"></head>
 
 <body>
   <core-loading-screen id="loading-bg">
@@ -138,6 +137,9 @@
 
   <script>
     (function () {
+      const APP_ID = 'sandra.app.consola';
+      const MAX_BODY_LENGTH = 5000;
+
       // Polyfill de seguridad inmediata para $localize (ng-bootstrap / i18n)
       if (typeof globalThis.$localize === 'undefined') {
         globalThis.$localize = function (messageParts, ...expressions) {
@@ -159,47 +161,244 @@
       // Configuración de temas
       const config = {
         default: {
-          logo: 'assets/images/logo/logo.png',
+          logo: 'assets/images/logo/logo.webp',
           title: 'Sandra Server',
           favicon: 'favicon.ico'
         },
         bdv: {
-          keywords: ['sicoex', 'banv', 'corp'],
-          logo: 'assets/images/logo/logo-bdv.png',
+          keywords: ['banv', 'corp'],
+          logo: 'assets/images/logo/logo-bdv.webp',
           title: 'BDV Server',
           favicon: 'assets/images/bdv/favicon.ico'
+        },
+        bdt: {
+          keywords: ['sandra01', 'bdt', '10.112.120.4'],
+          logo: 'assets/images/logo/logo-bdt.webp',
+          title: 'BDT Server',
+          favicon: 'favicon.ico'
         }
       };
 
       const logoContainer = document.getElementById('loading-logo-container');
-      if (!logoContainer) return;
-
       const url = window.location.href.toLowerCase();
       const isBdv = config.bdv.keywords.some(keyword => url.includes(keyword));
-      const theme = isBdv ? config.bdv : config.default;
+      const isBdt = !isBdv && config.bdt.keywords.some(keyword => url.includes(keyword));
+      const brandKey = isBdt ? 'bdt' : isBdv ? 'bdv' : 'default';
+      const theme = config[brandKey];
 
-      // Actualizar UI
+      window.__SANDRA_BRAND__ = {
+        key: brandKey,
+        title: theme.title,
+        logo: theme.logo,
+        favicon: theme.favicon
+      };
       window.document.title = theme.title;
 
       const link = document.querySelector("link[rel~='icon']");
       if (link) link.href = theme.favicon;
 
-      const imgElement = new Image(200, 200);
-      imgElement.src = theme.logo;
-      imgElement.alt = 'Logo';
-      logoContainer.appendChild(imgElement);
+      if (logoContainer) {
+        const imgElement = new Image();
+        imgElement.src = theme.logo;
+        imgElement.alt = theme.title;
+        imgElement.style.maxWidth = '240px';
+        imgElement.style.maxHeight = '110px';
+        imgElement.style.width = 'auto';
+        imgElement.style.height = 'auto';
+        imgElement.style.objectFit = 'contain';
+        logoContainer.appendChild(imgElement);
+      }
 
       window.addEventListener('message', (event) => {
+        if (!event || !event.data) return;
         if (event.data.type === 'NETWORK_CONTEXT') {
           sessionStorage.setItem('net_info', JSON.stringify(event.data.payload));
         }
         if (event.data.type === 'SET_SESSION') {
-          sessionStorage.setItem('token_sandra', event.data.token);
-          // window.location.reload();
-        }
+          const currentToken = sessionStorage.getItem('token_sandra');
+          const tokenFailed = sessionStorage.getItem('token_failed');
 
+          if (currentToken !== event.data.token && tokenFailed !== event.data.token) {
+            const loader = document.getElementById('loading-bg');
+            if (loader) loader.style.display = 'flex';
+
+            setTimeout(() => {
+              sessionStorage.setItem('token_sandra', event.data.token);
+              window.location.reload();
+            }, 2800);
+          }
+        }
       });
 
+      // Solo activar proxy SDC_LOG si corre embebido en un iframe padre
+      if (!window.parent || window.parent === window) return;
+
+      const original = {
+        log: console.log,
+        error: console.error,
+        fetch: window.fetch.bind(window),
+        xhr: window.XMLHttpRequest
+      };
+
+      const sendToParent = (type, message, details = null) => {
+        window.parent.postMessage({
+          type: 'SDC_LOG',
+          app_id: APP_ID,
+          source: 'external-proxy',
+          payload: {
+            app_id: APP_ID,
+            source: 'external-proxy',
+            log_type: type,
+            message,
+            details
+          }
+        }, '*');
+      };
+
+      const truncate = (str) => {
+        if (!str) return '[No Body]';
+        return str.length > MAX_BODY_LENGTH
+          ? str.substring(0, MAX_BODY_LENGTH) + '... (truncated)'
+          : str;
+      };
+
+      console.error = (...args) => {
+        original.error.apply(console, args);
+        const msg = args
+          .map(a => (a instanceof Error ? `${a.message}\n${a.stack}` : a))
+          .join(' ');
+        sendToParent('ERROR', msg);
+      };
+
+      console.log = (...args) => {
+        original.log.apply(console, args);
+        const msg = args
+          .map(a => {
+            if (a instanceof Error) return `${a.message}\n${a.stack}`;
+            if (typeof a === 'object' && a !== null) {
+              try {
+                return JSON.stringify(a, null, 2);
+              } catch {
+                return String(a);
+              }
+            }
+            return a;
+          })
+          .join(' ');
+        sendToParent('LOG', msg);
+      };
+
+      window.fetch = function (...args) {
+        const [resource, cfg] = args;
+        const url = resource ? resource.toString() : '';
+        const method = (cfg && cfg.method) ? cfg.method : 'GET';
+        const requestBody = (cfg && cfg.body) ? cfg.body : null;
+
+        return original.fetch(...args).then(
+          (response) => {
+            if (response.status >= 400) {
+              response.clone().text().then(
+                (txt) => {
+                  sendToParent('FETCH', `HTTP Error ${response.status} ${method} ${url}`, {
+                    url: response.url || url,
+                    method,
+                    status: response.status,
+                    request_headers: (cfg && cfg.headers) ? cfg.headers : {},
+                    request_payload: requestBody,
+                    response_body: truncate(txt),
+                    source: 'external-app'
+                  });
+                },
+                () => {
+                  sendToParent('FETCH', `HTTP Error ${response.status} ${method} ${url}`, {
+                    url: response.url || url,
+                    method,
+                    status: response.status,
+                    request_headers: (cfg && cfg.headers) ? cfg.headers : {},
+                    request_payload: requestBody,
+                    response_body: '[No Body]',
+                    source: 'external-app'
+                  });
+                }
+              );
+            }
+            return response;
+          },
+          (err) => {
+            sendToParent('ERROR', `Fetch Exception: ${url} - ${err.message}`, {
+              url,
+              error: err.message
+            });
+            throw err;
+          }
+        );
+      };
+
+      window.XMLHttpRequest = function () {
+        const xhr = new original.xhr();
+        let method = 'GET';
+        let url = '';
+        let requestBody = null;
+        const requestHeaders = {};
+
+        const originalOpen = xhr.open;
+        xhr.open = function (m, u, ...args) {
+          method = m;
+          url = u;
+          return originalOpen.apply(xhr, [m, u, ...args]);
+        };
+
+        const originalSetRequestHeader = xhr.setRequestHeader;
+        xhr.setRequestHeader = function (header, value) {
+          requestHeaders[header] = value;
+          return originalSetRequestHeader.apply(xhr, [header, value]);
+        };
+
+        const originalSend = xhr.send;
+        xhr.send = function (body) {
+          requestBody = body;
+          return originalSend.apply(xhr, [body]);
+        };
+
+        xhr.addEventListener('loadend', function () {
+          if (xhr.status >= 400) {
+            if (url && url.indexOf('dwscdn') !== -1 && xhr.status === 409) {
+              return;
+            }
+
+            let responseBody = '[No Body]';
+            if (xhr.responseType === '' || xhr.responseType === 'text') {
+              try {
+                responseBody = xhr.responseText || '[No Body]';
+              } catch {
+                responseBody = '[Error reading responseText]';
+              }
+            } else if (xhr.responseType === 'blob') {
+              responseBody = '[Blob Content]';
+            } else {
+              responseBody = `[Response Type: ${xhr.responseType}]`;
+            }
+
+            sendToParent('FETCH', `XHR Error ${xhr.status} ${method} ${url}`, {
+              url: xhr.responseURL || url,
+              method,
+              status: xhr.status,
+              request_headers: requestHeaders,
+              request_payload: requestBody,
+              response_body: truncate(responseBody),
+              source: 'external-app'
+            });
+          }
+        });
+
+        xhr.addEventListener('error', function () {
+          sendToParent('ERROR', `XHR Network Exception: ${method} ${url}`, { url, method });
+        });
+
+        return xhr;
+      };
+
+      Object.assign(window.XMLHttpRequest, original.xhr);
     })();
   </script>
 
@@ -216,6 +415,6 @@
 
 
 
-<script src="polyfills-ERLYOUQC.js" type="module"></script><script src="scripts-LCWUXXWM.js" defer></script><script src="main-Y2DVAFKM.js" type="module"></script></body>
+<script src="polyfills-ERLYOUQC.js" type="module"></script><script src="main-Z57BCBAR.js" type="module"></script></body>
 
 </html>
